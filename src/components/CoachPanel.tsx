@@ -23,32 +23,27 @@ interface Props {
 
 const QUALITY_STYLES: Record<
   MoveQuality,
-  { badge: string; border: string; icon: React.ReactNode }
+  { badge: string; icon: React.ReactNode }
 > = {
   best: {
-    badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-    border: 'border-emerald-500/30',
-    icon: <Sparkles className="w-4 h-4 text-emerald-400" />,
+    badge: 'bg-[#00E599] text-black',
+    icon: <Sparkles className="w-4 h-4 text-black" />,
   },
   good: {
-    badge: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
-    border: 'border-sky-500/30',
-    icon: <CheckCircle2 className="w-4 h-4 text-sky-400" />,
+    badge: 'bg-[#38BDF8] text-black',
+    icon: <CheckCircle2 className="w-4 h-4 text-black" />,
   },
   inaccuracy: {
-    badge: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-    border: 'border-amber-500/30',
-    icon: <AlertTriangle className="w-4 h-4 text-amber-400" />,
+    badge: 'bg-[#FFE500] text-black',
+    icon: <AlertTriangle className="w-4 h-4 text-black" />,
   },
   mistake: {
-    badge: 'bg-orange-500/20 text-orange-300 border-orange-500/40',
-    border: 'border-orange-500/30',
-    icon: <AlertTriangle className="w-4 h-4 text-orange-400" />,
+    badge: 'bg-[#FB923C] text-black',
+    icon: <AlertTriangle className="w-4 h-4 text-black" />,
   },
   blunder: {
-    badge: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
-    border: 'border-rose-500/40',
-    icon: <ShieldAlert className="w-4 h-4 text-rose-400" />,
+    badge: 'bg-[#FF4D4D] text-white',
+    icon: <ShieldAlert className="w-4 h-4 text-white" />,
   },
 };
 
@@ -61,12 +56,12 @@ export const CoachPanel: React.FC<Props> = ({
   canUndo,
 }) => {
   return (
-    <div className="flex flex-col h-full bg-slate-900/90 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+    <div className="flex flex-col h-full nb-card-lg bg-white overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-900">
+      <div className="flex items-center justify-between px-4 py-3 border-b-[3px] border-black bg-[#FFE500]">
         <div className="flex items-center gap-2">
-          <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-          <h2 className="font-semibold text-sm tracking-wide text-slate-100">
+          <div className="w-3 h-3 bg-[#00E599] border-2 border-black" />
+          <h2 className="font-black text-sm uppercase tracking-wider text-black">
             alkoch AI Coach
           </h2>
         </div>
@@ -75,7 +70,7 @@ export const CoachPanel: React.FC<Props> = ({
           <button
             type="button"
             onClick={onToggleArrows}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
+            className="nb-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-black uppercase bg-white text-black"
             title="Tampilkan atau sembunyikan panah analisis di papan"
           >
             {showArrows ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
@@ -85,7 +80,7 @@ export const CoachPanel: React.FC<Props> = ({
             <button
               type="button"
               onClick={onUndoMove}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+              className="nb-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-black uppercase bg-white text-black"
               title="Ulangi langkah terakhir"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -96,68 +91,63 @@ export const CoachPanel: React.FC<Props> = ({
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
+      <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#FFFDF5]">
         {isAnalyzing && (
-          <div className="flex items-center gap-3 p-3.5 rounded-xl bg-slate-800/70 border border-slate-700/70 text-slate-300 text-sm">
-            <Loader2 className="w-4 h-4 animate-spin text-emerald-400 shrink-0" />
-            <span>Stockfish sedang mengevaluasi posisi & menyusun penjelasan...</span>
+          <div className="nb-card p-3.5 bg-[#FFE500] flex items-center gap-3 text-black text-sm font-bold">
+            <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+            <span>Stockfish sedang mengevaluasi posisi &amp; menyusun penjelasan...</span>
           </div>
         )}
 
         {!feedback && !isAnalyzing && (
-          <div className="p-5 rounded-xl bg-slate-800/40 border border-dashed border-slate-700 text-center space-y-2">
-            <Sparkles className="w-7 h-7 text-emerald-400 mx-auto" />
-            <p className="text-sm font-medium text-slate-200">
+          <div className="nb-card p-5 bg-white text-center space-y-2.5">
+            <div className="w-11 h-11 mx-auto bg-[#00E599] border-2 border-black shadow-[3px_3px_0px_0px_#000] flex items-center justify-center">
+              <Sparkles className="w-6 h-6 text-black" />
+            </div>
+            <p className="text-sm font-black uppercase text-black">
               Siap Melatih Permainanmu
             </p>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Jalankan satu langkah di papan catur atau pilih skenario latihan.{' '}
-              <strong className="text-slate-200">alkoch</strong> akan menjelaskan
-              mengapa sebuah langkah buruk, apa ancaman lawan, dan langkah alternatif
-              terbaik dalam bahasa natural.
+            <p className="text-xs font-medium text-black/80 leading-relaxed">
+              Jalankan satu langkah di papan catur, pilih skenario latihan, atau buka tab{' '}
+              <strong className="px-1 bg-[#FFE500] border border-black">Cek Permainan</strong>{' '}
+              untuk menganalisis seluruh game seperti Chessis!
             </p>
           </div>
         )}
 
         {feedback && (
-          <div className="space-y-3.5">
+          <div className="space-y-4">
             {/* Quality & Eval Summary */}
-            <div
-              className={`p-3.5 rounded-xl bg-slate-800/60 border ${
-                QUALITY_STYLES[feedback.quality].border
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2 mb-2">
+            <div className="nb-card p-3.5 bg-white">
+              <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
                 <div className="flex items-center gap-2">
                   <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-black uppercase border-2 border-black shadow-[2px_2px_0px_0px_#000] ${
                       QUALITY_STYLES[feedback.quality].badge
                     }`}
                   >
                     {QUALITY_STYLES[feedback.quality].icon}
                     {feedback.qualityLabel}
                   </span>
-                  <span className="text-sm font-mono font-bold text-slate-100">
+                  <span className="text-sm font-mono font-black text-black">
                     {feedback.moveNumber}.
                     {feedback.moverColor === 'b' ? '..' : ''} {feedback.playedSan}
                   </span>
                 </div>
 
-                <div className="text-xs font-mono text-slate-400 bg-slate-900/80 px-2 py-0.5 rounded-md border border-slate-700/70">
+                <div className="text-xs font-mono font-bold text-black bg-[#FFFDF5] px-2 py-0.5 border-2 border-black">
                   {feedback.evalBefore} →{' '}
-                  <span className="text-slate-200 font-semibold">
-                    {feedback.evalAfter}
-                  </span>
+                  <span className="font-black">{feedback.evalAfter}</span>
                 </div>
               </div>
-              <p className="text-sm text-slate-200 font-medium leading-snug">
+              <p className="text-sm text-black font-bold leading-snug">
                 {feedback.headline}
               </p>
             </div>
 
             {/* 1. Mengapa Langkah Buruk / Evaluasi Langkah */}
-            <div className="p-3.5 rounded-xl bg-amber-950/20 border border-amber-500/25 space-y-1.5">
-              <div className="flex items-center gap-2 text-amber-300 text-xs font-bold uppercase tracking-wider">
+            <div className="nb-card p-3.5 bg-[#FFFBEB] space-y-2">
+              <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[#FFE500] border-2 border-black text-black text-[11px] font-black uppercase tracking-wider">
                 <AlertTriangle className="w-3.5 h-3.5" />
                 <span>
                   {feedback.quality === 'best' || feedback.quality === 'good'
@@ -165,33 +155,33 @@ export const CoachPanel: React.FC<Props> = ({
                     : 'Mengapa Langkah Ini Buruk'}
                 </span>
               </div>
-              <p className="text-sm text-slate-200 leading-relaxed">
+              <p className="text-sm font-medium text-black leading-relaxed">
                 {feedback.whyBad}
               </p>
             </div>
 
             {/* 2. Apa Ancaman Lawan */}
-            <div className="p-3.5 rounded-xl bg-rose-950/20 border border-rose-500/25 space-y-2">
+            <div className="nb-card p-3.5 bg-[#FFF1F2] space-y-2">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-rose-300 text-xs font-bold uppercase tracking-wider">
+                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[#FF4D4D] border-2 border-black text-white text-[11px] font-black uppercase tracking-wider">
                   <ShieldAlert className="w-3.5 h-3.5" />
                   <span>Apa Ancaman Lawan</span>
                 </div>
                 {showArrows && feedback.quality !== 'best' && feedback.quality !== 'good' && (
-                  <span className="text-[10px] font-medium text-rose-300/80">
+                  <span className="text-[10px] font-black uppercase px-1.5 py-0.5 bg-white border border-black text-[#FF4D4D]">
                     Panah Merah
                   </span>
                 )}
               </div>
-              <p className="text-sm text-slate-200 leading-relaxed">
+              <p className="text-sm font-medium text-black leading-relaxed">
                 {feedback.opponentThreat}
               </p>
               {feedback.threatLineSan.length > 0 && (
-                <div className="flex flex-wrap gap-1 pt-0.5">
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
                   {feedback.threatLineSan.map((san, idx) => (
                     <span
                       key={`${san}-${idx}`}
-                      className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-rose-950/60 text-rose-200 border border-rose-500/30"
+                      className="text-[11px] font-mono font-bold px-1.5 py-0.5 bg-white text-black border-2 border-black"
                     >
                       {san}
                     </span>
@@ -201,27 +191,27 @@ export const CoachPanel: React.FC<Props> = ({
             </div>
 
             {/* 3. Langkah Alternatif Lebih Baik */}
-            <div className="p-3.5 rounded-xl bg-emerald-950/20 border border-emerald-500/25 space-y-2">
+            <div className="nb-card p-3.5 bg-[#ECFDF5] space-y-2">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-emerald-300 text-xs font-bold uppercase tracking-wider">
+                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[#00E599] border-2 border-black text-black text-[11px] font-black uppercase tracking-wider">
                   <Lightbulb className="w-3.5 h-3.5" />
                   <span>Langkah Alternatif Lebih Baik</span>
                 </div>
                 {showArrows && (
-                  <span className="text-[10px] font-medium text-emerald-300/80">
+                  <span className="text-[10px] font-black uppercase px-1.5 py-0.5 bg-white border border-black text-[#00A86B]">
                     Panah Hijau
                   </span>
                 )}
               </div>
-              <p className="text-sm text-slate-200 leading-relaxed">
+              <p className="text-sm font-medium text-black leading-relaxed">
                 {feedback.betterAlternative}
               </p>
               {feedback.bestLineSan.length > 0 && (
-                <div className="flex flex-wrap gap-1 pt-0.5">
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
                   {feedback.bestLineSan.map((san, idx) => (
                     <span
                       key={`${san}-${idx}`}
-                      className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-950/60 text-emerald-200 border border-emerald-500/30"
+                      className="text-[11px] font-mono font-bold px-1.5 py-0.5 bg-white text-black border-2 border-black"
                     >
                       {san}
                     </span>

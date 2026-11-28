@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Chess, Color, PieceSymbol, Square } from 'chess.js';
 import {
   ArrowLeftRight,
+  BarChart3,
   BookOpen,
   Bot,
   Cpu,
@@ -13,6 +14,7 @@ import {
 import { ChessBoard } from './components/ChessBoard';
 import { EvalBar } from './components/EvalBar';
 import { CoachPanel } from './components/CoachPanel';
+import { GameReviewPanel } from './components/GameReviewPanel';
 import {
   EngineAnalysis,
   stockfishService,
@@ -20,8 +22,9 @@ import {
 import { CoachFeedback, generateCoachFeedback } from './coach/nlCoach';
 import { COACH_SCENARIOS } from './data/scenarios';
 import { uciToMoveObj } from './coach/tacticalAnalyzer';
+import { analyzeFullGame, GameReviewResult } from './review/gameReview';
 
-type AppMode = 'vs-ai' | 'analysis';
+type AppMode = 'vs-ai' | 'analysis' | 'review';
 
 interface HistoryEntry {
   fenBefore: string;
@@ -36,11 +39,11 @@ interface HistoryEntry {
 }
 
 const QUALITY_DOT: Record<string, string> = {
-  best: 'bg-emerald-400',
-  good: 'bg-sky-400',
-  inaccuracy: 'bg-amber-400',
-  mistake: 'bg-orange-400',
-  blunder: 'bg-rose-500',
+  best: 'bg-[#00E599]',
+  good: 'bg-[#38BDF8]',
+  inaccuracy: 'bg-[#FFE500]',
+  mistake: 'bg-[#FB923C]',
+  blunder: 'bg-[#FF4D4D]',
 };
 
 export function App() {
@@ -65,15 +68,47 @@ export function App() {
   const [importText, setImportText] = useState<string>('');
   const [importError, setImportError] = useState<string | null>(null);
 
+  // Chessis-style Game Review state
+  const [reviewResult, setReviewResult] = useState<GameReviewResult | null>(null);
+  const [activeReviewPly, setActiveReviewPly] = useState<number>(-1);
+  const [isReviewing, setIsReviewing] = useState<boolean>(false);
+  const [reviewProgress, setReviewProgress] = useState<{
+    current: number;
+    total: number;
+    san: string;
+  } | null>(null);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [isAutoPlaying, setIsAutoPlaying] = useState<boolean>(false);
+  const reviewAbortRef = useRef<AbortController | null>(null);
+
   // Cache pre-move engine analysis keyed by FEN so we don't re-analyze needlessly
   const evalCacheRef = useRef<Map<string, EngineAnalysis>>(new Map());
   const sessionTokenRef = useRef<number>(0);
 
-  const chess = useMemo(() => new Chess(fen), [fen]);
+  // Derived board state depending on whether we're in Review Mode with a loaded result
+  const isReviewActive = mode === 'review' && reviewResult !== null;
+
+  const displayedFen = useMemo(() => {
+    if (isReviewActive && reviewResult) {
+      if (activeReviewPly >= 0 && reviewResult.moves[activeReviewPly]) {
+        return reviewResult.moves[activeReviewPly].fenAfter;
+      }
+      return reviewResult.initialFen;
+    }
+    return fen;
+  }, [isReviewActive, reviewResult, activeReviewPly, fen]);
+
+  const chess = useMemo(() => new Chess(displayedFen), [displayedFen]);
   const turn = chess.turn();
   const isGameOver = chess.isGameOver();
 
   const activeFeedback = useMemo(() => {
+    if (isReviewActive && reviewResult) {
+      if (activeReviewPly >= 0 && reviewResult.moves[activeReviewPly]) {
+        return reviewResult.moves[activeReviewPly].feedback;
+      }
+      return null;
+    }
     if (selectedHistoryIdx !== null && history[selectedHistoryIdx]) {
       return history[selectedHistoryIdx].feedback ?? null;
     }
@@ -81,12 +116,51 @@ export function App() {
       if (history[i].feedback) return history[i].feedback!;
     }
     return null;
-  }, [history, selectedHistoryIdx]);
+  }, [isReviewActive, reviewResult, activeReviewPly, history, selectedHistoryIdx]);
 
   const lastMove = useMemo(() => {
+    if (isReviewActive && reviewResult) {
+      if (activeReviewPly >= 0 && reviewResult.moves[activeReviewPly]) {
+        const mv = reviewResult.moves[activeReviewPly];
+        return { from: mv.from, to: mv.to };
+      }
+      return null;
+    }
     if (history.length === 0) return null;
     const last = history[history.length - 1];
     return { from: last.from, to: last.to };
+  }, [isReviewActive, reviewResult, activeReviewPly, history]);
+
+  const displayedEval = useMemo(() => {
+    if (isReviewActive && reviewResult) {
+      if (activeReviewPly >= 0 && reviewResult.moves[activeReviewPly]) {
+        const mv = reviewResult.moves[activeReviewPly];
+        return { cp: mv.cpAfter, mate: mv.mateAfter };
+      }
+      if (reviewResult.moves[0]) {
+        return { cp: reviewResult.moves[0].cpBefore, mate: reviewResult.moves[0].mateBefore };
+      }
+    }
+    return currentEval;
+  }, [isReviewActive, reviewResult, activeReviewPly, currentEval]);
+
+  const currentGamePgn = useMemo(() => {
+    if (history.length === 0) return null;
+    const g = new Chess();
+    try {
+      // Only build PGN cleanly if starting from standard position or using headers
+      const firstFen = history[0].fenBefore;
+      const startStandard = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+      if (firstFen !== startStandard) {
+        g.load(firstFen);
+      }
+      for (const h of history) {
+        g.move({ from: h.from, to: h.to });
+      }
+      return g.pgn();
+    } catch {
+      return null;
+    }
   }, [history]);
 
   const getCachedAnalysis = useCallback(
@@ -101,9 +175,9 @@ export function App() {
     []
   );
 
-  // Pre-analyze current position when idle so beforeAnalysis is ready
+  // Pre-analyze current position when idle in play/analysis mode
   useEffect(() => {
-    if (isGameOver) return;
+    if (mode === 'review' || isGameOver) return;
     const token = sessionTokenRef.current;
     getCachedAnalysis(fen, depth)
       .then((res) => {
@@ -111,7 +185,50 @@ export function App() {
         setCurrentEval({ cp: res.cp, mate: res.mate });
       })
       .catch(() => undefined);
-  }, [fen, depth, isGameOver, getCachedAnalysis]);
+  }, [mode, fen, depth, isGameOver, getCachedAnalysis]);
+
+  // Auto-play timer for Game Review
+  useEffect(() => {
+    if (!isAutoPlaying || !isReviewActive || !reviewResult) return;
+    const timer = setInterval(() => {
+      setActiveReviewPly((prev) => {
+        if (prev >= reviewResult.moves.length - 1) {
+          setIsAutoPlaying(false);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, 1100);
+    return () => clearInterval(timer);
+  }, [isAutoPlaying, isReviewActive, reviewResult]);
+
+  // Keyboard navigation in Game Review mode
+  useEffect(() => {
+    if (!isReviewActive || !reviewResult) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setIsAutoPlaying(false);
+        setActiveReviewPly((p) => Math.max(-1, p - 1));
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setIsAutoPlaying(false);
+        setActiveReviewPly((p) => Math.min(reviewResult.moves.length - 1, p + 1));
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        setIsAutoPlaying(false);
+        setActiveReviewPly(-1);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        setIsAutoPlaying(false);
+        setActiveReviewPly(reviewResult.moves.length - 1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isReviewActive, reviewResult]);
 
   const resetToFen = useCallback((newFen: string) => {
     sessionTokenRef.current += 1;
@@ -149,7 +266,7 @@ export function App() {
           from: moveResult.from,
           to: moveResult.to,
           color: moveResult.color,
-          moveNumber: Math.ceil((tempChess.moveNumber())),
+          moveNumber: Math.ceil(tempChess.moveNumber()),
         };
 
         setHistory((prev) => [...prev, entry]);
@@ -164,7 +281,6 @@ export function App() {
     [depth, getCachedAnalysis]
   );
 
-  // If in vs-ai mode and it's AI's turn (e.g. player chose Black), let AI move
   useEffect(() => {
     if (
       mode === 'vs-ai' &&
@@ -186,6 +302,7 @@ export function App() {
     to: Square,
     promotion?: PieceSymbol
   ) => {
+    if (mode === 'review') return;
     if (isAiThinking || isAnalyzing) return;
     if (mode === 'vs-ai' && turn !== playerColor) return;
 
@@ -227,7 +344,7 @@ export function App() {
           fen: fenAfter,
           bestMove: '',
           cp: null,
-          mate: moverColor === 'w' ? 0 : 0,
+          mate: 0,
           pv: [],
           depth,
         };
@@ -260,10 +377,9 @@ export function App() {
   };
 
   const handleUndo = () => {
-    if (history.length === 0 || isAnalyzing || isAiThinking) return;
+    if (mode === 'review' || history.length === 0 || isAnalyzing || isAiThinking) return;
     sessionTokenRef.current += 1;
 
-    // In vs-ai mode, undo back to before player's last move
     let stepsBack = 1;
     if (mode === 'vs-ai' && history[history.length - 1].color !== playerColor && history.length >= 2) {
       stepsBack = 2;
@@ -287,7 +403,6 @@ export function App() {
     const raw = importText.trim();
     if (!raw) return;
 
-    // Try FEN first
     try {
       const test = new Chess(raw);
       resetToFen(test.fen());
@@ -311,7 +426,56 @@ export function App() {
     }
   };
 
+  const handleStartReview = async (pgnText: string) => {
+    reviewAbortRef.current?.abort();
+    const controller = new AbortController();
+    reviewAbortRef.current = controller;
+
+    setReviewError(null);
+    setIsReviewing(true);
+    setIsAutoPlaying(false);
+    setReviewProgress({ current: 0, total: 0, san: '' });
+
+    try {
+      const result = await analyzeFullGame({
+        pgn: pgnText,
+        depth: Math.min(depth, 10),
+        signal: controller.signal,
+        onProgress: (current, total, san) => {
+          setReviewProgress({ current, total, san });
+        },
+        getCachedAnalysis,
+      });
+      setReviewResult(result);
+      setActiveReviewPly(0);
+    } catch (err) {
+      if ((err as Error).message !== 'Analisis dibatalkan.') {
+        setReviewError(
+          err instanceof Error ? err.message : 'Gagal menganalisis PGN permainan.'
+        );
+      }
+    } finally {
+      setIsReviewing(false);
+      setReviewProgress(null);
+    }
+  };
+
+  const handleCancelReview = () => {
+    reviewAbortRef.current?.abort();
+    setIsReviewing(false);
+    setReviewProgress(null);
+  };
+
   const gameStatusText = useMemo(() => {
+    if (isReviewActive && reviewResult) {
+      if (activeReviewPly === -1) return 'Posisi Awal Permainan';
+      const mv = reviewResult.moves[activeReviewPly];
+      if (mv) {
+        return `Langkah ${mv.moveNumber}${mv.color === 'b' ? '..' : '.'} ${mv.san} (${
+          mv.color === 'w' ? 'Putih' : 'Hitam'
+        })`;
+      }
+    }
     if (chess.isCheckmate()) {
       return `Skakmat! ${turn === 'w' ? 'Hitam' : 'Putih'} menang.`;
     }
@@ -325,40 +489,42 @@ export function App() {
       return `SKAK! Giliran ${turn === 'w' ? 'Putih' : 'Hitam'} melangkah.`;
     }
     return `Giliran ${turn === 'w' ? 'Putih' : 'Hitam'} melangkah`;
-  }, [chess, turn, isAiThinking]);
+  }, [isReviewActive, reviewResult, activeReviewPly, chess, turn, isAiThinking]);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col">
+    <div className="min-h-screen text-black flex flex-col">
       {/* Top Navbar */}
-      <header className="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md sticky top-0 z-30">
+      <header className="border-b-[3px] border-black bg-[#FFFDF5] sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-950/50">
-              <Crown className="w-5 h-5 text-white" />
+            <div className="w-10 h-10 bg-[#FFE500] border-2 border-black shadow-[3px_3px_0px_0px_#000] flex items-center justify-center">
+              <Crown className="w-5 h-5 text-black" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold tracking-tight text-white">alkoch</h1>
-                <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                  Chess AI Coach
+                <h1 className="text-xl font-black tracking-tight uppercase text-black">
+                  alkoch
+                </h1>
+                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 bg-[#00E599] text-black border-2 border-black">
+                  Neo-Brutalism
                 </span>
               </div>
-              <p className="text-xs text-slate-400 hidden sm:block">
-                Penjelasan natural language: alasan blunder, ancaman lawan & langkah terbaik
+              <p className="text-xs font-bold text-black/70 hidden sm:block">
+                Chess AI Coach &amp; Game Review ala Chessis
               </p>
             </div>
           </div>
 
           {/* Controls */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-xl bg-slate-900 p-1 border border-slate-800">
+            <div className="inline-flex bg-white p-1 border-2 border-black shadow-[3px_3px_0px_0px_#000] gap-1">
               <button
                 type="button"
                 onClick={() => setMode('vs-ai')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase transition ${
                   mode === 'vs-ai'
-                    ? 'bg-emerald-600 text-white shadow'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#FFE500] text-black border-2 border-black'
+                    : 'text-black/70 hover:text-black border-2 border-transparent'
                 }`}
               >
                 <Bot className="w-3.5 h-3.5" />
@@ -367,44 +533,58 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setMode('analysis')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase transition ${
                   mode === 'analysis'
-                    ? 'bg-emerald-600 text-white shadow'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#38BDF8] text-black border-2 border-black'
+                    : 'text-black/70 hover:text-black border-2 border-transparent'
                 }`}
               >
                 <Swords className="w-3.5 h-3.5" />
-                Analisis Bebas
+                Analisis
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('review')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase transition ${
+                  mode === 'review'
+                    ? 'bg-[#00E599] text-black border-2 border-black'
+                    : 'text-black/70 hover:text-black border-2 border-transparent'
+                }`}
+              >
+                <BarChart3 className="w-3.5 h-3.5" />
+                Cek Permainan
               </button>
             </div>
 
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs">
-              <Cpu className="w-3.5 h-3.5 text-slate-400" />
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white border-2 border-black shadow-[3px_3px_0px_0px_#000] text-xs">
+              <Cpu className="w-3.5 h-3.5 text-black" />
               <select
                 value={depth}
                 onChange={(e) => setDepth(Number(e.target.value))}
-                className="bg-transparent text-slate-200 font-medium focus:outline-none cursor-pointer"
+                className="bg-transparent text-black font-black focus:outline-none cursor-pointer"
                 aria-label="Kedalaman analisis Stockfish"
               >
-                <option value={8} className="bg-slate-900">Cepat (D8)</option>
-                <option value={12} className="bg-slate-900">Standar (D12)</option>
-                <option value={15} className="bg-slate-900">Mendalam (D15)</option>
+                <option value={8}>Cepat (D8)</option>
+                <option value={12}>Standar (D12)</option>
+                <option value={15}>Mendalam (D15)</option>
               </select>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setShowImport((v) => !v)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 transition"
-            >
-              <FileCode2 className="w-3.5 h-3.5 text-emerald-400" />
-              FEN / PGN
-            </button>
+            {mode !== 'review' && (
+              <button
+                type="button"
+                onClick={() => setShowImport((v) => !v)}
+                className="nb-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase bg-white text-black"
+              >
+                <FileCode2 className="w-3.5 h-3.5" />
+                FEN / PGN
+              </button>
+            )}
           </div>
         </div>
 
         {/* Optional FEN / PGN Import Bar */}
-        {showImport && (
+        {showImport && mode !== 'review' && (
           <form
             onSubmit={handleImportPosition}
             className="max-w-7xl mx-auto px-4 pb-3 pt-1 flex flex-col sm:flex-row gap-2"
@@ -414,12 +594,12 @@ export function App() {
               value={importText}
               onChange={(e) => setImportText(e.target.value)}
               placeholder="Tempel FEN atau PGN di sini..."
-              className="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
+              className="flex-1 px-3 py-2 bg-white border-2 border-black text-xs font-mono text-black placeholder:text-black/50 focus:outline-none focus:bg-[#FFE500]/20"
             />
             <div className="flex items-center gap-2">
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition"
+                className="nb-btn px-4 py-2 bg-[#00E599] text-xs font-black uppercase text-black"
               >
                 Muat Posisi
               </button>
@@ -429,13 +609,13 @@ export function App() {
                   setShowImport(false);
                   setImportError(null);
                 }}
-                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 transition"
+                className="nb-btn px-3 py-2 bg-white text-xs font-black uppercase text-black"
               >
                 Tutup
               </button>
             </div>
             {importError && (
-              <p className="text-xs text-rose-400 sm:self-center">{importError}</p>
+              <p className="text-xs font-bold text-[#FF4D4D] sm:self-center">{importError}</p>
             )}
           </form>
         )}
@@ -443,56 +623,55 @@ export function App() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left/Center: Scenarios + Board + Eval + Move History */}
+        {/* Left/Center: Scenarios/Review + Board + Eval + History */}
         <div className="lg:col-span-7 flex flex-col gap-4">
-          {/* Scenario Strip */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 shrink-0 mr-1">
-              <BookOpen className="w-3.5 h-3.5 text-emerald-400" />
-              Skenario:
-            </span>
-            {COACH_SCENARIOS.map((sc) => (
-              <button
-                key={sc.id}
-                type="button"
-                onClick={() => resetToFen(sc.fen)}
-                className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium border transition ${
-                  fen === sc.fen && history.length === 0
-                    ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300'
-                    : 'bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800'
-                }`}
-                title={sc.description}
-              >
-                {sc.title}
-              </button>
-            ))}
-          </div>
+          {mode !== 'review' && (
+            <div className="flex items-center gap-2 overflow-x-auto pb-1.5">
+              <span className="inline-flex items-center gap-1 text-xs font-black uppercase text-black shrink-0 mr-1 px-2 py-1 bg-[#FFE500] border-2 border-black">
+                <BookOpen className="w-3.5 h-3.5" />
+                Skenario
+              </span>
+              {COACH_SCENARIOS.map((sc) => (
+                <button
+                  key={sc.id}
+                  type="button"
+                  onClick={() => resetToFen(sc.fen)}
+                  className={`nb-btn shrink-0 px-3 py-1.5 text-xs font-black ${
+                    fen === sc.fen && history.length === 0
+                      ? 'bg-[#00E599] text-black'
+                      : 'bg-white text-black hover:bg-[#FFE500]'
+                  }`}
+                  title={sc.description}
+                >
+                  {sc.title}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Status & Action Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+          <div className="nb-card flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-white">
             <div className="flex items-center gap-2.5">
               <span
-                className={`w-3 h-3 rounded-full border ${
-                  turn === 'w'
-                    ? 'bg-slate-100 border-slate-400'
-                    : 'bg-slate-800 border-slate-500'
+                className={`w-3.5 h-3.5 border-2 border-black ${
+                  turn === 'w' ? 'bg-white' : 'bg-black'
                 }`}
               />
               <span
-                className={`text-sm font-medium ${
-                  chess.inCheck() ? 'text-rose-400 font-semibold' : 'text-slate-200'
+                className={`text-sm font-black ${
+                  chess.inCheck() ? 'text-[#FF4D4D]' : 'text-black'
                 }`}
               >
                 {gameStatusText}
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               {mode === 'vs-ai' && (
                 <button
                   type="button"
                   onClick={handleSwitchSide}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition"
+                  className="nb-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-black uppercase bg-[#FFFDF5] text-black"
                   title="Tukar warna bidak"
                 >
                   <ArrowLeftRight className="w-3.5 h-3.5" />
@@ -502,80 +681,118 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setOrientation((o) => (o === 'w' ? 'b' : 'w'))}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
+                className="nb-btn px-2.5 py-1 text-xs font-black uppercase bg-[#FFFDF5] text-black"
               >
                 Putar Papan
               </button>
-              <button
-                type="button"
-                onClick={() => resetToFen(COACH_SCENARIOS[0].fen)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                Reset
-              </button>
+              {mode !== 'review' && (
+                <button
+                  type="button"
+                  onClick={() => resetToFen(COACH_SCENARIOS[0].fen)}
+                  className="nb-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-black uppercase bg-[#FFE500] text-black"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  Reset
+                </button>
+              )}
             </div>
           </div>
 
           {/* Eval Bar + Chessboard */}
           <div className="flex items-stretch justify-center gap-3">
-            <EvalBar cp={currentEval.cp} mate={currentEval.mate} orientation={orientation} />
+            <EvalBar
+              cp={displayedEval.cp}
+              mate={displayedEval.mate}
+              orientation={orientation}
+            />
             <ChessBoard
-              fen={fen}
+              fen={displayedFen}
               orientation={orientation}
               lastMove={lastMove}
               arrows={activeFeedback?.arrows ?? []}
               showArrows={showArrows}
-              disabled={isGameOver || isAiThinking || isAnalyzing}
+              disabled={mode === 'review' || isGameOver || isAiThinking || isAnalyzing}
               onMove={handlePlayerMove}
             />
           </div>
 
-          {/* Move History Strip */}
-          <div className="bg-slate-900/70 border border-slate-800 rounded-xl p-3">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Riwayat Langkah ({history.length})
-              </span>
-              <span className="text-[11px] text-slate-500">
-                Klik langkah untuk melihat penjelasan coach
-              </span>
+          {/* Review Mode Panel OR Move History Strip */}
+          {mode === 'review' ? (
+            <div className="space-y-2">
+              {reviewError && (
+                <div className="nb-card p-3 bg-[#FF4D4D] text-white text-xs font-black">
+                  {reviewError}
+                </div>
+              )}
+              <GameReviewPanel
+                reviewResult={reviewResult}
+                activePly={activeReviewPly}
+                isReviewing={isReviewing}
+                progress={reviewProgress}
+                isAutoPlaying={isAutoPlaying}
+                currentGamePgn={currentGamePgn}
+                onStartReview={handleStartReview}
+                onCancelReview={handleCancelReview}
+                onClearReview={() => {
+                  setReviewResult(null);
+                  setActiveReviewPly(-1);
+                  setIsAutoPlaying(false);
+                }}
+                onSelectPly={(ply) => {
+                  setIsAutoPlaying(false);
+                  setActiveReviewPly(ply);
+                }}
+                onToggleAutoPlay={() => setIsAutoPlaying((v) => !v)}
+              />
             </div>
-            {history.length === 0 ? (
-              <p className="text-xs text-slate-500 italic">Belum ada langkah dimainkan.</p>
-            ) : (
-              <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
-                {history.map((h, idx) => {
-                  const isSelected =
-                    selectedHistoryIdx === idx ||
-                    (selectedHistoryIdx === null && idx === history.length - 1);
-                  const dotClass = h.feedback
-                    ? QUALITY_DOT[h.feedback.quality]
-                    : 'bg-slate-600';
-
-                  return (
-                    <button
-                      key={`${h.uci}-${idx}`}
-                      type="button"
-                      onClick={() => h.feedback && setSelectedHistoryIdx(idx)}
-                      className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-mono border transition ${
-                        isSelected
-                          ? 'bg-slate-800 border-emerald-500/60 text-white'
-                          : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:bg-slate-800/70'
-                      }`}
-                    >
-                      <span className={`w-2 h-2 rounded-full ${dotClass}`} />
-                      <span className="text-slate-500">
-                        {h.moveNumber}
-                        {h.color === 'b' ? '..' : '.'}
-                      </span>
-                      <span>{h.san}</span>
-                    </button>
-                  );
-                })}
+          ) : (
+            <div className="nb-card p-3 bg-white">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-black uppercase tracking-wider text-black">
+                  Riwayat Langkah ({history.length})
+                </span>
+                <span className="text-[11px] font-bold text-black/60">
+                  Klik langkah untuk melihat penjelasan coach
+                </span>
               </div>
-            )}
-          </div>
+              {history.length === 0 ? (
+                <p className="text-xs font-medium text-black/60 italic">
+                  Belum ada langkah dimainkan.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+                  {history.map((h, idx) => {
+                    const isSelected =
+                      selectedHistoryIdx === idx ||
+                      (selectedHistoryIdx === null && idx === history.length - 1);
+                    const dotClass = h.feedback
+                      ? QUALITY_DOT[h.feedback.quality]
+                      : 'bg-gray-300';
+
+                    return (
+                      <button
+                        key={`${h.uci}-${idx}`}
+                        type="button"
+                        onClick={() => h.feedback && setSelectedHistoryIdx(idx)}
+                        className={`inline-flex items-center gap-1.5 px-2 py-1 text-xs font-mono font-bold border-2 border-black transition ${
+                          isSelected
+                            ? 'bg-[#FFE500] text-black shadow-[2px_2px_0px_0px_#000]'
+                            : 'bg-[#FFFDF5] text-black hover:bg-white'
+                        }`}
+                      >
+                        <span className={`w-2.5 h-2.5 border border-black ${dotClass}`} />
+                        <span className="text-black/60">
+                          {h.moveNumber}
+                          {h.color === 'b' ? '..' : '.'}
+                        </span>
+                        <span>{h.san}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Right: Natural Language Coach Panel */}
@@ -586,7 +803,7 @@ export function App() {
             showArrows={showArrows}
             onToggleArrows={() => setShowArrows((v) => !v)}
             onUndoMove={handleUndo}
-            canUndo={history.length > 0 && !isAnalyzing && !isAiThinking}
+            canUndo={mode !== 'review' && history.length > 0 && !isAnalyzing && !isAiThinking}
           />
         </div>
       </main>
