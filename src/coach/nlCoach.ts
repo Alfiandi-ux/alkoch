@@ -7,7 +7,9 @@ import {
 import {
   checkKingSafetyChange,
   decodeUciMove,
+  detectDiscoveredAttack,
   detectForkAfterMove,
+  detectPinOrSkewer,
   findHangingPieces,
   PIECE_NAMES_ID,
   PIECE_VALUES,
@@ -28,6 +30,8 @@ export interface CoachFeedback {
   moverColor: Color;
   playedSan: string;
   playedUci: string;
+  fenBefore: string;
+  fenAfter: string;
   quality: MoveQuality;
   qualityLabel: string;
   cpLoss: number;
@@ -37,9 +41,13 @@ export interface CoachFeedback {
   whyBad: string;
   opponentThreat: string;
   threatLineSan: string[];
+  threatLineUci: string[];
   betterAlternative: string;
   bestMoveSan: string;
+  bestMoveUci: string;
   bestLineSan: string[];
+  bestLineUci: string[];
+  tacticsFound: string[];
   arrows: BoardArrow[];
 }
 
@@ -113,8 +121,37 @@ export function generateCoachFeedback(params: {
 
   const threatUci = afterAnalysis.bestMove;
   const threatMove = threatUci ? decodeUciMove(fenAfter, threatUci) : null;
-  const threatLineSan = pvToSanList(fenAfter, afterAnalysis.pv, 4);
-  const bestLineSan = pvToSanList(fenBefore, beforeAnalysis.pv, 4);
+  const threatLineUci = afterAnalysis.pv.slice(0, 4);
+  const threatLineSan = pvToSanList(fenAfter, threatLineUci, 4);
+  const bestLineUci = beforeAnalysis.pv.slice(0, 4);
+  const bestLineSan = pvToSanList(fenBefore, bestLineUci, 4);
+
+  // Detect tactics executed by the player's move (for badges / praise)
+  const tacticsFound: string[] = [];
+  if (playedMove) {
+    const playerFork = detectForkAfterMove(fenAfter, playedMove.to, moverColor);
+    if (playerFork) tacticsFound.push('Garpuan (Fork)');
+    const playerPinSkewer = detectPinOrSkewer(fenAfter, playedMove.to, moverColor);
+    if (playerPinSkewer) {
+      tacticsFound.push(playerPinSkewer.kind === 'pin' ? 'Pin (Ikatan)' : 'Skewer (Tusuk Sate)');
+    }
+    const playerDiscovered = detectDiscoveredAttack(
+      fenBefore,
+      fenAfter,
+      playedMove.from,
+      playedMove.to,
+      moverColor
+    );
+    if (playerDiscovered) {
+      tacticsFound.push(
+        playerDiscovered.isDoubleCheck
+          ? 'Double Check'
+          : playerDiscovered.isDiscoveredCheck
+          ? 'Discovered Check'
+          : 'Discovered Attack'
+      );
+    }
+  }
 
   // Build arrows
   const arrows: BoardArrow[] = [];
@@ -180,6 +217,8 @@ export function generateCoachFeedback(params: {
     moverColor,
     playedSan,
     playedUci,
+    fenBefore,
+    fenAfter,
     quality,
     qualityLabel: QUALITY_META[quality].label,
     cpLoss,
@@ -189,9 +228,13 @@ export function generateCoachFeedback(params: {
     whyBad,
     opponentThreat,
     threatLineSan,
+    threatLineUci,
     betterAlternative,
     bestMoveSan,
+    bestMoveUci,
     bestLineSan,
+    bestLineUci,
+    tacticsFound,
     arrows,
   };
 }
@@ -385,6 +428,14 @@ function buildOpponentThreatExplanation(ctx: {
   if (sim) {
     const fenAfterThreat = afterThreatChess.fen();
     const fork = detectForkAfterMove(fenAfterThreat, threatMove.to, enemyColor);
+    const pinSkewer = detectPinOrSkewer(fenAfterThreat, threatMove.to, enemyColor);
+    const discovered = detectDiscoveredAttack(
+      fenAfter,
+      fenAfterThreat,
+      threatMove.from,
+      threatMove.to,
+      enemyColor
+    );
 
     if (threatMove.captured) {
       const capturedName = PIECE_NAMES_ID[threatMove.captured];
@@ -399,6 +450,22 @@ function buildOpponentThreatExplanation(ctx: {
         .join(' dan ');
       parts.push(
         `Lawan mengancam ${threatMove.san} (${pieceName} ke ${threatMove.to}) yang melakukan garpuan (fork) sekaligus ke ${targetNames}!`
+      );
+    } else if (pinSkewer) {
+      const frontName = PIECE_NAMES_ID[pinSkewer.frontPiece];
+      const backName = PIECE_NAMES_ID[pinSkewer.backPiece];
+      parts.push(
+        pinSkewer.kind === 'pin'
+          ? `Lawan mengancam ${threatMove.san} yang mengikat (pin) ${frontName} di ${pinSkewer.frontSquare} ke arah ${backName} di ${pinSkewer.backSquare}!`
+          : `Lawan mengancam ${threatMove.san} yang menusuk (skewer) ${frontName} di ${pinSkewer.frontSquare} dan mengincar ${backName} di ${pinSkewer.backSquare}!`
+      );
+    } else if (discovered) {
+      const revName = PIECE_NAMES_ID[discovered.revealedAttackerPiece];
+      const targetName = PIECE_NAMES_ID[discovered.targetPiece];
+      parts.push(
+        discovered.isDiscoveredCheck
+          ? `Lawan mengancam ${threatMove.san} yang membuka serangan skak terselubung (discovered check) dari ${revName} di ${discovered.revealedAttackerSquare}!`
+          : `Lawan mengancam ${threatMove.san} yang membuka serangan terselubung dari ${revName} di ${discovered.revealedAttackerSquare} ke ${targetName} (${discovered.targetSquare})!`
       );
     } else if (threatMove.isCheck) {
       parts.push(
@@ -479,7 +546,12 @@ function buildBetterAlternativeExplanation(ctx: {
       to: bestMove.to,
       promotion: bestMove.promotion,
     });
-    const fork = sim ? detectForkAfterMove(simChess.fen(), bestMove.to, moverColor) : null;
+    const simFen = sim ? simChess.fen() : '';
+    const fork = sim ? detectForkAfterMove(simFen, bestMove.to, moverColor) : null;
+    const pinSkewer = sim ? detectPinOrSkewer(simFen, bestMove.to, moverColor) : null;
+    const discovered = sim
+      ? detectDiscoveredAttack(fenBefore, simFen, bestMove.from, bestMove.to, moverColor)
+      : null;
 
     if (fork) {
       const targetNames = fork.targets
@@ -487,6 +559,21 @@ function buildBetterAlternativeExplanation(ctx: {
         .join(' & ');
       reasons.push(
         `Sebaiknya mainkan ${bestMoveSan}! Langkah ini menggerakkan ${pieceName} ke ${bestMove.to} dan menciptakan garpuan berbahaya ke ${targetNames}.`
+      );
+    } else if (pinSkewer) {
+      const frontName = PIECE_NAMES_ID[pinSkewer.frontPiece];
+      const backName = PIECE_NAMES_ID[pinSkewer.backPiece];
+      reasons.push(
+        pinSkewer.kind === 'pin'
+          ? `Sebaiknya mainkan ${bestMoveSan}! Langkah ini mengikat (pin) ${frontName} lawan di ${pinSkewer.frontSquare} terhadap ${backName} di ${pinSkewer.backSquare}.`
+          : `Sebaiknya mainkan ${bestMoveSan}! Langkah ini menusuk (skewer) ${frontName} di ${pinSkewer.frontSquare} untuk memenangkan ${backName} di ${pinSkewer.backSquare}.`
+      );
+    } else if (discovered) {
+      const revName = PIECE_NAMES_ID[discovered.revealedAttackerPiece];
+      reasons.push(
+        discovered.isDiscoveredCheck
+          ? `Sebaiknya mainkan ${bestMoveSan}! Langkah ini membuka skak terselubung (discovered check) dari ${revName} di ${discovered.revealedAttackerSquare}.`
+          : `Sebaiknya mainkan ${bestMoveSan}! Langkah ini membuka serangan terselubung dari ${revName} di ${discovered.revealedAttackerSquare}.`
       );
     } else if (bestMove.isCheck) {
       reasons.push(

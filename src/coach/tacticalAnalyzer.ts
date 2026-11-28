@@ -220,3 +220,185 @@ export function checkKingSafetyChange(
 
   return null;
 }
+
+export interface PinOrSkewerInfo {
+  kind: 'pin' | 'skewer';
+  attackerSquare: Square;
+  attackerPiece: PieceSymbol;
+  frontSquare: Square;
+  frontPiece: PieceSymbol;
+  backSquare: Square;
+  backPiece: PieceSymbol;
+}
+
+const ORTHOGONAL_DIRS: [number, number][] = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+];
+
+const DIAGONAL_DIRS: [number, number][] = [
+  [1, 1],
+  [1, -1],
+  [-1, 1],
+  [-1, -1],
+];
+
+function coordsToSquare(fileIdx: number, rankIdx: number): Square | null {
+  if (fileIdx < 0 || fileIdx > 7 || rankIdx < 0 || rankIdx > 7) return null;
+  const files = 'abcdefgh';
+  return `${files[fileIdx]}${rankIdx + 1}` as Square;
+}
+
+/**
+ * Detect if a sliding piece on `attackerSquare` creates a Pin or Skewer along its rays.
+ */
+export function detectPinOrSkewer(
+  fenAfterMove: string,
+  attackerSquare: Square,
+  attackerColor: Color
+): PinOrSkewerInfo | null {
+  const chess = new Chess(fenAfterMove);
+  const attacker = chess.get(attackerSquare);
+  if (!attacker || attacker.color !== attackerColor) return null;
+
+  let dirs: [number, number][] = [];
+  if (attacker.type === 'r') dirs = ORTHOGONAL_DIRS;
+  else if (attacker.type === 'b') dirs = DIAGONAL_DIRS;
+  else if (attacker.type === 'q') dirs = [...ORTHOGONAL_DIRS, ...DIAGONAL_DIRS];
+  else return null;
+
+  const enemy: Color = attackerColor === 'w' ? 'b' : 'w';
+  const startFile = attackerSquare.charCodeAt(0) - 97;
+  const startRank = Number(attackerSquare[1]) - 1;
+
+  for (const [df, dr] of dirs) {
+    let f = startFile + df;
+    let r = startRank + dr;
+    let front: { square: Square; piece: PieceSymbol } | null = null;
+    let back: { square: Square; piece: PieceSymbol } | null = null;
+
+    while (f >= 0 && f <= 7 && r >= 0 && r <= 7) {
+      const sq = coordsToSquare(f, r)!;
+      const piece = chess.get(sq);
+      if (piece) {
+        if (piece.color !== enemy) break; // blocked by own piece
+        if (!front) {
+          front = { square: sq, piece: piece.type };
+        } else {
+          back = { square: sq, piece: piece.type };
+          break;
+        }
+      }
+      f += df;
+      r += dr;
+    }
+
+    if (front && back) {
+      const frontVal = PIECE_VALUES[front.piece];
+      const backVal = PIECE_VALUES[back.piece];
+      if (back.piece === 'k' || (backVal > frontVal && front.piece !== 'p')) {
+        return {
+          kind: 'pin',
+          attackerSquare,
+          attackerPiece: attacker.type,
+          frontSquare: front.square,
+          frontPiece: front.piece,
+          backSquare: back.square,
+          backPiece: back.piece,
+        };
+      }
+      if (front.piece === 'k' || (frontVal > backVal && back.piece !== 'p')) {
+        return {
+          kind: 'skewer',
+          attackerSquare,
+          attackerPiece: attacker.type,
+          frontSquare: front.square,
+          frontPiece: front.piece,
+          backSquare: back.square,
+          backPiece: back.piece,
+        };
+      }
+    }
+  }
+
+  return null;
+}
+
+export interface DiscoveredAttackInfo {
+  isDiscoveredCheck: boolean;
+  isDoubleCheck: boolean;
+  revealedAttackerSquare: Square;
+  revealedAttackerPiece: PieceSymbol;
+  targetSquare: Square;
+  targetPiece: PieceSymbol;
+}
+
+/**
+ * Detect if moving from `movedFrom` to `movedTo` uncovered a sliding attack (discovered attack / check).
+ */
+export function detectDiscoveredAttack(
+  fenBefore: string,
+  fenAfter: string,
+  movedFrom: Square,
+  movedTo: Square,
+  moverColor: Color
+): DiscoveredAttackInfo | null {
+  const before = new Chess(fenBefore);
+  const after = new Chess(fenAfter);
+  const enemy: Color = moverColor === 'w' ? 'b' : 'w';
+
+  // Check for discovered / double check on enemy King
+  if (after.inCheck()) {
+    const enemyKingSq = after.findPiece({ type: 'k', color: enemy })[0];
+    if (enemyKingSq) {
+      const kingAttackers = after.attackers(enemyKingSq, moverColor);
+      const otherAttacker = kingAttackers.find((sq) => sq !== movedTo);
+      if (otherAttacker) {
+        const piece = after.get(otherAttacker);
+        if (piece) {
+          return {
+            isDiscoveredCheck: true,
+            isDoubleCheck: kingAttackers.length >= 2,
+            revealedAttackerSquare: otherAttacker,
+            revealedAttackerPiece: piece.type,
+            targetSquare: enemyKingSq,
+            targetPiece: 'k',
+          };
+        }
+      }
+    }
+  }
+
+  // Check for discovered attack on high-value enemy pieces (q, r, b, n)
+  const board = after.board();
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const cell = board[r][c];
+      if (!cell || cell.color !== enemy || cell.type === 'p' || cell.type === 'k') continue;
+
+      const beforeAttackers = before.attackers(cell.square, moverColor);
+      const afterAttackers = after.attackers(cell.square, moverColor);
+
+      const newlyRevealed = afterAttackers.find(
+        (sq) => sq !== movedTo && sq !== movedFrom && !beforeAttackers.includes(sq)
+      );
+      if (newlyRevealed) {
+        const revPiece = after.get(newlyRevealed);
+        if (revPiece && ['q', 'r', 'b'].includes(revPiece.type)) {
+          return {
+            isDiscoveredCheck: false,
+            isDoubleCheck: false,
+            revealedAttackerSquare: newlyRevealed,
+            revealedAttackerPiece: revPiece.type,
+            targetSquare: cell.square,
+            targetPiece: cell.type,
+          };
+        }
+      }
+    }
+  }
+
+  return null;
+}

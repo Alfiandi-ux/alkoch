@@ -13,15 +13,22 @@ import {
 } from 'lucide-react';
 import { ChessBoard } from './components/ChessBoard';
 import { EvalBar } from './components/EvalBar';
-import { CoachPanel } from './components/CoachPanel';
+import { CoachPanel, MultiPvLineDisplay } from './components/CoachPanel';
 import { GameReviewPanel } from './components/GameReviewPanel';
 import {
   EngineAnalysis,
+  formatEval,
   stockfishService,
 } from './engine/stockfishService';
-import { CoachFeedback, generateCoachFeedback } from './coach/nlCoach';
+import { BoardArrow, CoachFeedback, generateCoachFeedback } from './coach/nlCoach';
+import { detectOpening } from './coach/openingBook';
 import { COACH_SCENARIOS } from './data/scenarios';
-import { uciToMoveObj } from './coach/tacticalAnalyzer';
+import {
+  decodeUciMove,
+  PIECE_NAMES_ID,
+  pvToSanList,
+  uciToMoveObj,
+} from './coach/tacticalAnalyzer';
 import { analyzeFullGame, GameReviewResult } from './review/gameReview';
 
 type AppMode = 'vs-ai' | 'analysis' | 'review';
@@ -51,6 +58,7 @@ export function App() {
   const [playerColor, setPlayerColor] = useState<Color>('w');
   const [orientation, setOrientation] = useState<Color>('w');
   const [depth, setDepth] = useState<number>(12);
+  const [aiElo, setAiElo] = useState<number | null>(1400);
 
   const [fen, setFen] = useState<string>(COACH_SCENARIOS[0].fen);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
@@ -81,6 +89,20 @@ export function App() {
   const [isAutoPlaying, setIsAutoPlaying] = useState<boolean>(false);
   const reviewAbortRef = useRef<AbortController | null>(null);
 
+  // PV Preview & Hint state
+  const [pvPreview, setPvPreview] = useState<{
+    key: string;
+    fen: string;
+    lastMove: { from: Square; to: Square };
+  } | null>(null);
+  const [hintState, setHintState] = useState<{
+    text: string;
+    arrow?: BoardArrow;
+  } | null>(null);
+  const [isHintLoading, setIsHintLoading] = useState<boolean>(false);
+  const [multiPvLines, setMultiPvLines] = useState<MultiPvLineDisplay[]>([]);
+  const [isMultiPvLoading, setIsMultiPvLoading] = useState<boolean>(false);
+
   // Cache pre-move engine analysis keyed by FEN so we don't re-analyze needlessly
   const evalCacheRef = useRef<Map<string, EngineAnalysis>>(new Map());
   const sessionTokenRef = useRef<number>(0);
@@ -89,6 +111,7 @@ export function App() {
   const isReviewActive = mode === 'review' && reviewResult !== null;
 
   const displayedFen = useMemo(() => {
+    if (pvPreview) return pvPreview.fen;
     if (isReviewActive && reviewResult) {
       if (activeReviewPly >= 0 && reviewResult.moves[activeReviewPly]) {
         return reviewResult.moves[activeReviewPly].fenAfter;
@@ -96,7 +119,7 @@ export function App() {
       return reviewResult.initialFen;
     }
     return fen;
-  }, [isReviewActive, reviewResult, activeReviewPly, fen]);
+  }, [pvPreview, isReviewActive, reviewResult, activeReviewPly, fen]);
 
   const chess = useMemo(() => new Chess(displayedFen), [displayedFen]);
   const turn = chess.turn();
@@ -119,6 +142,7 @@ export function App() {
   }, [isReviewActive, reviewResult, activeReviewPly, history, selectedHistoryIdx]);
 
   const lastMove = useMemo(() => {
+    if (pvPreview) return pvPreview.lastMove;
     if (isReviewActive && reviewResult) {
       if (activeReviewPly >= 0 && reviewResult.moves[activeReviewPly]) {
         const mv = reviewResult.moves[activeReviewPly];
@@ -129,6 +153,18 @@ export function App() {
     if (history.length === 0) return null;
     const last = history[history.length - 1];
     return { from: last.from, to: last.to };
+  }, [pvPreview, isReviewActive, reviewResult, activeReviewPly, history]);
+
+  const detectedOpening = useMemo(() => {
+    const startStandard = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+    if (isReviewActive && reviewResult) {
+      if (reviewResult.initialFen !== startStandard) return null;
+      const limit = activeReviewPly >= 0 ? activeReviewPly + 1 : 0;
+      const sans = reviewResult.moves.slice(0, limit).map((m) => m.san);
+      return detectOpening(sans);
+    }
+    if (history.length === 0 || history[0].fenBefore !== startStandard) return null;
+    return detectOpening(history.map((h) => h.san));
   }, [isReviewActive, reviewResult, activeReviewPly, history]);
 
   const displayedEval = useMemo(() => {
@@ -175,16 +211,58 @@ export function App() {
     []
   );
 
-  // Pre-analyze current position when idle in play/analysis mode
+  // Pre-analyze current position when idle in play/analysis mode (with MultiPV in analysis mode & AbortSignal)
   useEffect(() => {
-    if (mode === 'review' || isGameOver) return;
+    if (mode === 'review' || isGameOver) {
+      setMultiPvLines([]);
+      setIsMultiPvLoading(false);
+      return;
+    }
+
     const token = sessionTokenRef.current;
-    getCachedAnalysis(fen, depth)
-      .then((res) => {
-        if (sessionTokenRef.current !== token) return;
-        setCurrentEval({ cp: res.cp, mate: res.mate });
-      })
-      .catch(() => undefined);
+    const controller = new AbortController();
+
+    if (mode === 'analysis') {
+      setIsMultiPvLoading(true);
+      stockfishService.stopCurrentSearch();
+      stockfishService
+        .analyzePosition(fen, {
+          depth,
+          multiPv: 3,
+          signal: controller.signal,
+        })
+        .then((res) => {
+          if (sessionTokenRef.current !== token || controller.signal.aborted) return;
+          setCurrentEval({ cp: res.cp, mate: res.mate });
+          const formatted: MultiPvLineDisplay[] = res.lines.map((line) => ({
+            multipv: line.multipv,
+            evalText: formatEval(line.cp, line.mate),
+            sanMoves: pvToSanList(fen, line.pv, 5),
+            uciMoves: line.pv.slice(0, 5),
+            baseFen: fen,
+          }));
+          setMultiPvLines(formatted);
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          if (sessionTokenRef.current === token && !controller.signal.aborted) {
+            setIsMultiPvLoading(false);
+          }
+        });
+    } else {
+      setMultiPvLines([]);
+      setIsMultiPvLoading(false);
+      getCachedAnalysis(fen, depth)
+        .then((res) => {
+          if (sessionTokenRef.current !== token || controller.signal.aborted) return;
+          setCurrentEval({ cp: res.cp, mate: res.mate });
+        })
+        .catch(() => undefined);
+    }
+
+    return () => {
+      controller.abort();
+    };
   }, [mode, fen, depth, isGameOver, getCachedAnalysis]);
 
   // Auto-play timer for Game Review
@@ -232,11 +310,14 @@ export function App() {
 
   const resetToFen = useCallback((newFen: string) => {
     sessionTokenRef.current += 1;
+    stockfishService.stopCurrentSearch();
     setFen(newFen);
     setHistory([]);
     setSelectedHistoryIdx(null);
     setIsAnalyzing(false);
     setIsAiThinking(false);
+    setPvPreview(null);
+    setHintState(null);
     setCurrentEval({ cp: 0, mate: null });
   }, []);
 
@@ -247,7 +328,11 @@ export function App() {
 
       setIsAiThinking(true);
       try {
-        const analysis = await getCachedAnalysis(currentFen, Math.min(depth, 12));
+        const aiDepth = aiElo !== null && aiElo <= 1000 ? Math.min(depth, 6) : Math.min(depth, 12);
+        const analysis = await stockfishService.analyzePosition(currentFen, {
+          depth: aiDepth,
+          elo: aiElo,
+        });
         if (sessionTokenRef.current !== token || !analysis.bestMove) return;
 
         const moveObj = uciToMoveObj(analysis.bestMove);
@@ -278,7 +363,7 @@ export function App() {
         }
       }
     },
-    [depth, getCachedAnalysis]
+    [depth, aiElo]
   );
 
   useEffect(() => {
@@ -329,6 +414,8 @@ export function App() {
     };
 
     const newIdx = history.length;
+    setPvPreview(null);
+    setHintState(null);
     setHistory((prev) => [...prev, newEntry]);
     setSelectedHistoryIdx(newIdx);
     setFen(fenAfter);
@@ -379,6 +466,7 @@ export function App() {
   const handleUndo = () => {
     if (mode === 'review' || history.length === 0 || isAnalyzing || isAiThinking) return;
     sessionTokenRef.current += 1;
+    stockfishService.stopCurrentSearch();
 
     let stepsBack = 1;
     if (mode === 'vs-ai' && history[history.length - 1].color !== playerColor && history.length >= 2) {
@@ -387,9 +475,80 @@ export function App() {
 
     const targetIdx = history.length - stepsBack;
     const restoredFen = history[targetIdx].fenBefore;
+    setPvPreview(null);
+    setHintState(null);
     setHistory((prev) => prev.slice(0, targetIdx));
     setSelectedHistoryIdx(null);
     setFen(restoredFen);
+  };
+
+  const handleHint = async () => {
+    if (mode === 'review' || isGameOver || isAnalyzing || isAiThinking || isHintLoading) return;
+    setIsHintLoading(true);
+    try {
+      const analysis = await getCachedAnalysis(fen, depth);
+      if (!analysis.bestMove) return;
+      const decoded = decodeUciMove(fen, analysis.bestMove);
+      if (!decoded) return;
+      setHintState({
+        text: `Petunjuk: Pertimbangkan langkah ${decoded.san} (${PIECE_NAMES_ID[decoded.piece]} ke ${decoded.to}).`,
+        arrow: {
+          from: decoded.from,
+          to: decoded.to,
+          color: 'emerald',
+          label: decoded.san,
+        },
+      });
+    } finally {
+      setIsHintLoading(false);
+    }
+  };
+
+  const handleRetryMistake = (targetFeedback: CoachFeedback) => {
+    if (mode === 'review' || isAnalyzing || isAiThinking) return;
+    sessionTokenRef.current += 1;
+    const idx = history.findIndex((h) => h.feedback === targetFeedback);
+    if (idx === -1) {
+      handleUndo();
+      return;
+    }
+    const restoredFen = history[idx].fenBefore;
+    setPvPreview(null);
+    setHistory((prev) => prev.slice(0, idx));
+    setSelectedHistoryIdx(null);
+    setFen(restoredFen);
+    setHintState({
+      text: 'Coba lagi! Cari langkah yang lebih baik dari posisi ini (tekan Petunjuk jika butuh bantuan).',
+    });
+  };
+
+  const handlePreviewLineMove = (
+    lineType: string,
+    baseFen: string,
+    uciMoves: string[],
+    stepIdx: number
+  ) => {
+    const key = `${lineType}-${stepIdx}`;
+    if (pvPreview?.key === key) {
+      setPvPreview(null);
+      return;
+    }
+    try {
+      const sim = new Chess(baseFen);
+      let lastMv: { from: Square; to: Square } | null = null;
+      for (let i = 0; i <= stepIdx && i < uciMoves.length; i++) {
+        const mvObj = uciToMoveObj(uciMoves[i]);
+        if (!mvObj) break;
+        const res = sim.move(mvObj);
+        if (!res) break;
+        lastMv = { from: res.from, to: res.to };
+      }
+      if (lastMv) {
+        setPvPreview({ key, fen: sim.fen(), lastMove: lastMv });
+      }
+    } catch {
+      setPvPreview(null);
+    }
   };
 
   const handleSwitchSide = () => {
@@ -570,6 +729,26 @@ export function App() {
               </select>
             </div>
 
+            {mode === 'vs-ai' && (
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#FFE500] border-2 border-black shadow-[3px_3px_0px_0px_#000] text-xs">
+                <Bot className="w-3.5 h-3.5 text-black" />
+                <select
+                  value={aiElo ?? 'max'}
+                  onChange={(e) =>
+                    setAiElo(e.target.value === 'max' ? null : Number(e.target.value))
+                  }
+                  className="bg-transparent text-black font-black focus:outline-none cursor-pointer"
+                  aria-label="Tingkat kesulitan ELO AI"
+                >
+                  <option value={800}>Pemula (~800)</option>
+                  <option value={1400}>Menengah (~1400)</option>
+                  <option value={1800}>Mahir (~1800)</option>
+                  <option value={2200}>Master (~2200)</option>
+                  <option value="max">Maksimal</option>
+                </select>
+              </div>
+            )}
+
             {mode !== 'review' && (
               <button
                 type="button"
@@ -709,9 +888,21 @@ export function App() {
               fen={displayedFen}
               orientation={orientation}
               lastMove={lastMove}
-              arrows={activeFeedback?.arrows ?? []}
+              arrows={
+                pvPreview
+                  ? []
+                  : hintState?.arrow
+                  ? [hintState.arrow]
+                  : activeFeedback?.arrows ?? []
+              }
               showArrows={showArrows}
-              disabled={mode === 'review' || isGameOver || isAiThinking || isAnalyzing}
+              disabled={
+                pvPreview !== null ||
+                mode === 'review' ||
+                isGameOver ||
+                isAiThinking ||
+                isAnalyzing
+              }
               onMove={handlePlayerMove}
             />
           </div>
@@ -740,6 +931,7 @@ export function App() {
                 }}
                 onSelectPly={(ply) => {
                   setIsAutoPlaying(false);
+                  setPvPreview(null);
                   setActiveReviewPly(ply);
                 }}
                 onToggleAutoPlay={() => setIsAutoPlaying((v) => !v)}
@@ -799,11 +991,23 @@ export function App() {
         <div className="lg:col-span-5 lg:sticky lg:top-20 lg:h-[calc(100vh-7rem)]">
           <CoachPanel
             feedback={activeFeedback}
+            opening={detectedOpening}
+            multiPvLines={mode === 'analysis' ? multiPvLines : []}
+            isMultiPvLoading={mode === 'analysis' && isMultiPvLoading}
             isAnalyzing={isAnalyzing}
             showArrows={showArrows}
             onToggleArrows={() => setShowArrows((v) => !v)}
             onUndoMove={handleUndo}
             canUndo={mode !== 'review' && history.length > 0 && !isAnalyzing && !isAiThinking}
+            onHint={mode !== 'review' ? handleHint : undefined}
+            canHint={mode !== 'review' && !isGameOver && !isAnalyzing && !isAiThinking && (mode !== 'vs-ai' || turn === playerColor)}
+            isHintLoading={isHintLoading}
+            hintText={hintState?.text ?? null}
+            onRetryMistake={handleRetryMistake}
+            canRetry={mode !== 'review' && !isAnalyzing && !isAiThinking}
+            activePreviewKey={pvPreview?.key ?? null}
+            onPreviewLineMove={handlePreviewLineMove}
+            onClearPreview={() => setPvPreview(null)}
           />
         </div>
       </main>
