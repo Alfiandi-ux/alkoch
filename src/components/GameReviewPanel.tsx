@@ -46,46 +46,49 @@ const CLASS_META: Record<
   brilliant: {
     label: 'Brilian',
     symbol: '!!',
-    bg: 'bg-[#00E599]',
-    text: 'text-black',
+    bg: 'bg-emerald-400/20',
+    text: 'text-emerald-300',
   },
   great: {
     label: 'Hebat',
     symbol: '!',
-    bg: 'bg-[#38BDF8]',
-    text: 'text-black',
+    bg: 'bg-sky-400/20',
+    text: 'text-sky-300',
   },
   best: {
     label: 'Terbaik',
     symbol: '★',
-    bg: 'bg-[#86EFAC]',
-    text: 'text-black',
+    bg: 'bg-teal-300/20',
+    text: 'text-teal-200',
   },
   good: {
     label: 'Bagus',
     symbol: '✓',
-    bg: 'bg-white',
-    text: 'text-black',
+    bg: 'bg-white/10',
+    text: 'text-slate-200',
   },
   inaccuracy: {
     label: 'Kurang Akurat',
     symbol: '?!',
-    bg: 'bg-[#FFE500]',
-    text: 'text-black',
+    bg: 'bg-amber-300/20',
+    text: 'text-amber-300',
   },
   mistake: {
     label: 'Kesalahan',
     symbol: '?',
-    bg: 'bg-[#FB923C]',
-    text: 'text-black',
+    bg: 'bg-orange-400/20',
+    text: 'text-orange-300',
   },
   blunder: {
     label: 'Blunder',
     symbol: '??',
-    bg: 'bg-[#FF4D4D]',
-    text: 'text-white',
+    bg: 'bg-rose-500/20',
+    text: 'text-rose-300',
   },
 };
+
+const INPUT_CLASS =
+  'rounded-lg border border-white/10 bg-white/[0.05] px-2.5 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 backdrop-blur-xl focus:outline-none focus:ring-2 focus:ring-emerald-400/40';
 
 export const GameReviewPanel: React.FC<Props> = ({
   reviewResult,
@@ -133,37 +136,42 @@ export const GameReviewPanel: React.FC<Props> = ({
         : 0;
 
     return (
-      <div className="nb-card p-5 space-y-4 bg-[#FFFDF5]">
-        <div className="flex items-center justify-between">
+      <div className="nb-card space-y-4 p-5">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Loader2 className="w-5 h-5 animate-spin text-black" />
-            <h3 className="font-black text-base uppercase tracking-tight">
+            <Loader2 className="h-5 w-5 animate-spin text-emerald-300" />
+            <h3 className="text-base font-semibold tracking-tight text-white">
               Mengecek Permainan...
             </h3>
           </div>
           <button
             type="button"
             onClick={onCancelReview}
-            className="nb-btn px-3 py-1 bg-[#FF4D4D] text-white text-xs font-black uppercase flex items-center gap-1"
+            className="inline-flex items-center gap-1 rounded-lg bg-rose-500/15 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-rose-200 ring-1 ring-rose-400/25 transition hover:bg-rose-500/25"
           >
             <XCircle className="w-3.5 h-3.5" />
             Batal
           </button>
         </div>
 
-        <div className="w-full h-6 bg-white border-2 border-black overflow-hidden relative">
-          <div
-            className="h-full bg-[#00E599] border-r-2 border-black transition-all duration-200"
-            style={{ width: `${pct}%` }}
-          />
-          <span className="absolute inset-0 flex items-center justify-center text-xs font-mono font-black text-black">
-            {pct}% ({progress?.current ?? 0} / {progress?.total ?? '?'})
-          </span>
+        <div className="space-y-2">
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/10 ring-1 ring-white/10">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-400 transition-all duration-200"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+          <div className="flex items-center justify-between font-mono text-xs text-slate-400">
+            <span>{pct}%</span>
+            <span>
+              {progress?.current ?? 0} / {progress?.total ?? '?'}
+            </span>
+          </div>
         </div>
 
-        <p className="text-xs font-mono font-bold text-black/80">
+        <p className="text-xs font-medium text-slate-400">
           Stockfish sedang mengevaluasi langkah:{' '}
-          <span className="px-1.5 py-0.5 bg-[#FFE500] border border-black">
+          <span className="rounded bg-amber-300/15 px-1.5 py-0.5 font-mono text-amber-200 ring-1 ring-amber-300/20">
             {progress?.san || '...'}
           </span>
         </p>
@@ -173,20 +181,20 @@ export const GameReviewPanel: React.FC<Props> = ({
 
   if (!reviewResult) {
     return (
-      <div className="nb-card p-4 space-y-4 bg-white">
-        <div className="flex items-center justify-between border-b-2 border-black pb-2.5">
+      <div className="nb-card space-y-4 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 bg-[#FFE500] border-2 border-black text-xs font-black uppercase">
+            <span className="rounded-md bg-amber-300/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-200 ring-1 ring-amber-300/25">
               Chessis Mode
             </span>
-            <h3 className="font-black text-sm uppercase tracking-tight">
+            <h3 className="text-sm font-semibold tracking-tight text-white">
               Cek &amp; Review Permainan
             </h3>
           </div>
           <button
             type="button"
             onClick={() => setShowOnlineImport((v) => !v)}
-            className="nb-btn px-2.5 py-1 bg-[#38BDF8] text-black text-[11px] font-black uppercase flex items-center gap-1"
+            className="inline-flex items-center gap-1 rounded-lg bg-sky-400/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-sky-200 ring-1 ring-sky-300/25 transition hover:bg-sky-400/25"
           >
             <Download className="w-3 h-3" />
             Chess.com / Lichess
@@ -194,12 +202,12 @@ export const GameReviewPanel: React.FC<Props> = ({
         </div>
 
         {showOnlineImport && (
-          <div className="p-3 bg-[#FFFDF5] border-2 border-black space-y-2.5">
+          <div className="space-y-2.5 rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/10">
             <form onSubmit={handleFetchOnline} className="flex flex-wrap gap-2">
               <select
                 value={platform}
                 onChange={(e) => setPlatform(e.target.value as 'chess.com' | 'lichess')}
-                className="px-2.5 py-1.5 bg-white border-2 border-black text-xs font-bold focus:outline-none"
+                className={`${INPUT_CLASS} font-medium [&>option]:bg-slate-900 [&>option]:text-slate-100`}
               >
                 <option value="chess.com">Chess.com</option>
                 <option value="lichess">Lichess</option>
@@ -209,12 +217,12 @@ export const GameReviewPanel: React.FC<Props> = ({
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Username..."
-                className="flex-1 min-w-[130px] px-2.5 py-1.5 bg-white border-2 border-black text-xs font-mono focus:outline-none focus:bg-[#FFE500]/20"
+                className={`${INPUT_CLASS} min-w-[130px] flex-1 font-mono`}
               />
               <button
                 type="submit"
                 disabled={isFetchingGames}
-                className="nb-btn px-3 py-1.5 bg-[#00E599] text-black text-xs font-black uppercase flex items-center gap-1"
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-400/20 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-emerald-200 ring-1 ring-emerald-300/25 transition hover:bg-emerald-400/30 disabled:opacity-40"
               >
                 {isFetchingGames ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -226,11 +234,11 @@ export const GameReviewPanel: React.FC<Props> = ({
             </form>
 
             {fetchError && (
-              <p className="text-xs font-bold text-[#FF4D4D]">{fetchError}</p>
+              <p className="text-xs font-medium text-rose-300">{fetchError}</p>
             )}
 
             {fetchedGames.length > 0 && (
-              <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+              <div className="max-h-40 space-y-1.5 overflow-y-auto pr-1">
                 {fetchedGames.map((g) => (
                   <button
                     key={g.id}
@@ -239,13 +247,14 @@ export const GameReviewPanel: React.FC<Props> = ({
                       setPgnInput(g.pgn);
                       onStartReview(g.pgn);
                     }}
-                    className="w-full text-left p-2 bg-white hover:bg-[#FFE500] border-2 border-black flex items-center justify-between gap-2 text-xs transition-colors"
+                    className="flex w-full items-center justify-between gap-2 rounded-lg bg-white/[0.04] px-2 py-1.5 text-left text-xs ring-1 ring-white/10 transition hover:bg-white/10"
                   >
                     <div className="truncate">
-                      <span className="font-black">{g.white}</span> vs{' '}
-                      <span className="font-black">{g.black}</span>
+                      <span className="font-semibold text-slate-200">{g.white}</span>{' '}
+                      <span className="text-slate-500">vs</span>{' '}
+                      <span className="font-semibold text-slate-200">{g.black}</span>
                     </div>
-                    <span className="shrink-0 font-mono text-[10px] font-bold px-1.5 py-0.5 bg-black text-white">
+                    <span className="shrink-0 rounded bg-slate-950/60 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-400 ring-1 ring-white/10">
                       {g.timeClass} · {g.date}
                     </span>
                   </button>
@@ -256,7 +265,7 @@ export const GameReviewPanel: React.FC<Props> = ({
         )}
 
         <div className="space-y-2">
-          <label className="block text-xs font-black uppercase tracking-wider">
+          <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
             Tempel PGN Permainan
           </label>
           <textarea
@@ -264,7 +273,7 @@ export const GameReviewPanel: React.FC<Props> = ({
             onChange={(e) => setPgnInput(e.target.value)}
             rows={4}
             placeholder="1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 ..."
-            className="w-full p-2.5 bg-[#FFFDF5] border-2 border-black text-xs font-mono focus:outline-none focus:bg-white"
+            className="w-full rounded-xl border border-white/10 bg-white/[0.04] p-2.5 font-mono text-xs text-slate-200 placeholder:text-slate-500 backdrop-blur-xl focus:outline-none focus:ring-2 focus:ring-emerald-400/40"
           />
         </div>
 
@@ -273,7 +282,7 @@ export const GameReviewPanel: React.FC<Props> = ({
             type="button"
             disabled={!pgnInput.trim()}
             onClick={() => onStartReview(pgnInput)}
-            className="nb-btn px-4 py-2 bg-[#FFE500] text-black text-xs font-black uppercase flex items-center gap-1.5"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 px-4 py-2 text-xs font-bold uppercase tracking-wide text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:brightness-110 disabled:opacity-40"
           >
             <Sparkles className="w-4 h-4" />
             Analisis Permainan
@@ -286,15 +295,15 @@ export const GameReviewPanel: React.FC<Props> = ({
                 setPgnInput(currentGamePgn);
                 onStartReview(currentGamePgn);
               }}
-              className="nb-btn px-3 py-2 bg-[#00E599] text-black text-xs font-black uppercase"
+              className="rounded-xl bg-sky-400/15 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-sky-200 ring-1 ring-sky-300/25 transition hover:bg-sky-400/25"
             >
               Review Game Saat Ini
             </button>
           )}
         </div>
 
-        <div className="pt-2 border-t-2 border-black/20 space-y-1.5">
-          <span className="text-[11px] font-black uppercase text-black/70">
+        <div className="space-y-1.5 border-t border-white/10 pt-3">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             Coba Contoh Permainan:
           </span>
           <div className="flex flex-wrap gap-2">
@@ -306,7 +315,7 @@ export const GameReviewPanel: React.FC<Props> = ({
                   setPgnInput(sample.pgn);
                   onStartReview(sample.pgn);
                 }}
-                className="nb-btn px-2.5 py-1.5 bg-[#FFFDF5] hover:bg-[#FFE500] text-left text-xs font-bold"
+                className="rounded-lg bg-white/[0.04] px-2.5 py-1.5 text-left text-xs font-medium text-slate-300 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white"
                 title={sample.subtitle}
               >
                 {sample.title}
@@ -324,17 +333,18 @@ export const GameReviewPanel: React.FC<Props> = ({
   return (
     <div className="space-y-3">
       {/* Match Header + Reset */}
-      <div className="nb-card p-3 bg-white flex flex-wrap items-center justify-between gap-2">
+      <div className="nb-card flex flex-wrap items-center justify-between gap-2 p-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-2 py-0.5 bg-black text-[#FFE500] text-[10px] font-black uppercase">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded bg-emerald-400/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-200 ring-1 ring-emerald-300/25">
               {reviewResult.headers.result}
             </span>
-            <span className="text-xs font-black truncate">
-              {reviewResult.headers.white} vs {reviewResult.headers.black}
+            <span className="truncate text-xs font-semibold text-slate-200">
+              {reviewResult.headers.white} <span className="text-slate-500">vs</span>{' '}
+              {reviewResult.headers.black}
             </span>
           </div>
-          <p className="text-[11px] font-mono text-black/70 truncate mt-0.5">
+          <p className="mt-0.5 truncate font-mono text-[11px] text-slate-500">
             {reviewResult.headers.event} · {totalMoves} ply
           </p>
         </div>
@@ -342,7 +352,7 @@ export const GameReviewPanel: React.FC<Props> = ({
         <button
           type="button"
           onClick={onClearReview}
-          className="nb-btn px-2.5 py-1 bg-[#FFFDF5] hover:bg-[#FFE500] text-xs font-black uppercase flex items-center gap-1"
+          className="inline-flex items-center gap-1 rounded-lg bg-white/[0.06] px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-slate-300 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           Review Baru
@@ -351,37 +361,41 @@ export const GameReviewPanel: React.FC<Props> = ({
 
       {/* Accuracy & Elo Cards */}
       <div className="grid grid-cols-2 gap-3">
-        <div className="nb-card p-3 bg-white">
+        <div className="nb-card bg-white/[0.06] p-3">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black uppercase px-1.5 py-0.5 bg-[#FFFDF5] border border-black">
+            <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-200 ring-1 ring-white/15">
               Putih
             </span>
-            <span className="text-[11px] font-mono font-bold text-black/70">
+            <span className="font-mono text-[11px] text-slate-500">
               Est. {reviewResult.whiteEstimatedElo}
             </span>
           </div>
           <div className="mt-1.5 flex items-baseline gap-1">
-            <span className="text-2xl font-black font-mono">
+            <span className="font-mono text-2xl font-bold text-white">
               {reviewResult.whiteAccuracy}%
             </span>
-            <span className="text-[10px] font-bold uppercase text-black/60">Akurasi</span>
+            <span className="text-[10px] font-medium uppercase tracking-wide text-slate-500">
+              Akurasi
+            </span>
           </div>
         </div>
 
-        <div className="nb-card p-3 bg-[#18181B] text-white">
+        <div className="nb-card bg-slate-950/45 p-3">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black uppercase px-1.5 py-0.5 bg-black border border-white/40 text-white">
+            <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-300 ring-1 ring-white/10">
               Hitam
             </span>
-            <span className="text-[11px] font-mono font-bold text-white/75">
+            <span className="font-mono text-[11px] text-slate-400">
               Est. {reviewResult.blackEstimatedElo}
             </span>
           </div>
           <div className="mt-1.5 flex items-baseline gap-1">
-            <span className="text-2xl font-black font-mono text-[#FFE500]">
+            <span className="font-mono text-2xl font-bold text-amber-300">
               {reviewResult.blackAccuracy}%
             </span>
-            <span className="text-[10px] font-bold uppercase text-white/70">Akurasi</span>
+            <span className="text-[10px] font-medium uppercase tracking-wide text-slate-500">
+              Akurasi
+            </span>
           </div>
         </div>
       </div>
@@ -394,13 +408,13 @@ export const GameReviewPanel: React.FC<Props> = ({
       />
 
       {/* Playback Controls */}
-      <div className="nb-card p-2 bg-[#FFFDF5] flex items-center justify-between gap-2">
+      <div className="nb-card flex items-center justify-between gap-2 p-2">
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => onSelectPly(-1)}
             disabled={activePly <= -1}
-            className="nb-btn p-1.5 bg-white"
+            className="rounded-lg bg-white/[0.06] p-1.5 text-slate-300 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white disabled:opacity-35"
             title="Awal permainan"
           >
             <ChevronFirst className="w-4 h-4" />
@@ -409,7 +423,7 @@ export const GameReviewPanel: React.FC<Props> = ({
             type="button"
             onClick={() => onSelectPly(Math.max(-1, activePly - 1))}
             disabled={activePly <= -1}
-            className="nb-btn p-1.5 bg-white"
+            className="rounded-lg bg-white/[0.06] p-1.5 text-slate-300 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white disabled:opacity-35"
             title="Langkah sebelumnya"
           >
             <ChevronLeft className="w-4 h-4" />
@@ -417,8 +431,10 @@ export const GameReviewPanel: React.FC<Props> = ({
           <button
             type="button"
             onClick={onToggleAutoPlay}
-            className={`nb-btn px-3 py-1.5 text-xs font-black uppercase flex items-center gap-1 ${
-              isAutoPlaying ? 'bg-[#FF4D4D] text-white' : 'bg-[#00E599] text-black'
+            className={`flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold uppercase tracking-wide ring-1 transition ${
+              isAutoPlaying
+                ? 'bg-rose-500/20 text-rose-200 ring-rose-400/30 hover:bg-rose-500/30'
+                : 'bg-emerald-400/20 text-emerald-200 ring-emerald-300/30 hover:bg-emerald-400/30'
             }`}
           >
             {isAutoPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -428,7 +444,7 @@ export const GameReviewPanel: React.FC<Props> = ({
             type="button"
             onClick={() => onSelectPly(Math.min(totalMoves - 1, activePly + 1))}
             disabled={activePly >= totalMoves - 1}
-            className="nb-btn p-1.5 bg-white"
+            className="rounded-lg bg-white/[0.06] p-1.5 text-slate-300 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white disabled:opacity-35"
             title="Langkah berikutnya"
           >
             <ChevronRight className="w-4 h-4" />
@@ -437,25 +453,25 @@ export const GameReviewPanel: React.FC<Props> = ({
             type="button"
             onClick={() => onSelectPly(totalMoves - 1)}
             disabled={activePly >= totalMoves - 1}
-            className="nb-btn p-1.5 bg-white"
+            className="rounded-lg bg-white/[0.06] p-1.5 text-slate-300 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white disabled:opacity-35"
             title="Akhir permainan"
           >
             <ChevronLast className="w-4 h-4" />
           </button>
         </div>
 
-        <span className="text-xs font-mono font-black px-2 py-1 bg-white border-2 border-black">
+        <span className="rounded-lg bg-slate-950/50 px-2 py-1 font-mono text-xs font-semibold text-slate-300 ring-1 ring-white/10">
           {activePly + 1} / {totalMoves}
         </span>
       </div>
 
       {/* Classification Breakdown */}
-      <div className="nb-card p-3 bg-white space-y-2">
-        <div className="flex items-center gap-1.5 text-xs font-black uppercase">
-          <Trophy className="w-3.5 h-3.5" />
+      <div className="nb-card space-y-2 p-3">
+        <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-300">
+          <Trophy className="w-3.5 h-3.5 text-amber-300" />
           <span>Ringkasan Kualitas Langkah</span>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
           {(Object.keys(CLASS_META) as ReviewClassification[]).map((cls) => {
             const meta = CLASS_META[cls];
             const wCount = reviewResult.counts.w[cls];
@@ -463,17 +479,17 @@ export const GameReviewPanel: React.FC<Props> = ({
             return (
               <div
                 key={cls}
-                className="flex items-center justify-between px-2 py-1 border-2 border-black bg-[#FFFDF5] text-[11px]"
+                className="flex items-center justify-between rounded-lg bg-white/[0.04] px-2 py-1 text-[11px] ring-1 ring-white/10"
               >
-                <span className="flex items-center gap-1 font-bold truncate">
+                <span className="flex items-center gap-1 truncate font-medium text-slate-300">
                   <span
-                    className={`inline-flex items-center justify-center w-5 h-5 text-[10px] font-black border border-black ${meta.bg} ${meta.text}`}
+                    className={`inline-flex h-5 w-5 items-center justify-center rounded text-[10px] font-bold ring-1 ring-white/15 ${meta.bg} ${meta.text}`}
                   >
                     {meta.symbol}
                   </span>
                   <span className="truncate">{meta.label}</span>
                 </span>
-                <span className="font-mono font-black ml-1">
+                <span className="ml-1 font-mono font-semibold text-slate-200">
                   {wCount}/{bCount}
                 </span>
               </div>
@@ -484,9 +500,9 @@ export const GameReviewPanel: React.FC<Props> = ({
 
       {/* Key Moments */}
       {reviewResult.keyMoments.length > 0 && (
-        <div className="nb-card p-3 bg-[#FFE500]/35 space-y-2">
-          <div className="flex items-center gap-1.5 text-xs font-black uppercase">
-            <Flame className="w-3.5 h-3.5 text-[#FF4D4D]" />
+        <div className="nb-card space-y-2 border-amber-300/20 bg-amber-300/[0.06] p-3">
+          <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-amber-200">
+            <Flame className="w-3.5 h-3.5 text-rose-300" />
             <span>Momen Kunci</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -498,11 +514,15 @@ export const GameReviewPanel: React.FC<Props> = ({
                   key={`km-${ply}`}
                   type="button"
                   onClick={() => onSelectPly(ply)}
-                  className={`nb-btn px-2 py-1 text-xs font-mono font-black flex items-center gap-1 ${
-                    activePly === ply ? 'bg-[#FFE500]' : 'bg-white'
+                  className={`flex items-center gap-1 rounded-lg px-2 py-1 font-mono text-xs font-semibold ring-1 transition ${
+                    activePly === ply
+                      ? 'bg-amber-300/20 text-amber-100 ring-amber-300/30'
+                      : 'bg-white/[0.04] text-slate-300 ring-white/10 hover:bg-white/10 hover:text-white'
                   }`}
                 >
-                  <span className={`px-1 border border-black text-[10px] ${meta.bg} ${meta.text}`}>
+                  <span
+                    className={`rounded px-1 text-[10px] ring-1 ring-white/15 ${meta.bg} ${meta.text}`}
+                  >
                     {meta.symbol}
                   </span>
                   <span>
@@ -518,14 +538,16 @@ export const GameReviewPanel: React.FC<Props> = ({
       )}
 
       {/* Full Move List */}
-      <div className="nb-card p-3 bg-white">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-black uppercase">Daftar Langkah</span>
-          <span className="text-[10px] font-bold text-black/60">
+      <div className="nb-card p-3">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold uppercase tracking-wide text-slate-300">
+            Daftar Langkah
+          </span>
+          <span className="text-[10px] font-medium text-slate-500">
             Klik langkah untuk analisis detail
           </span>
         </div>
-        <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto pr-1">
+        <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto pr-1">
           {reviewResult.moves.map((m, idx) => {
             const meta = CLASS_META[m.classification];
             const isSelected = activePly === idx;
@@ -534,19 +556,19 @@ export const GameReviewPanel: React.FC<Props> = ({
                 key={`${m.uci}-${idx}`}
                 type="button"
                 onClick={() => onSelectPly(idx)}
-                className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-mono font-bold border-2 border-black transition ${
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 font-mono text-xs font-medium ring-1 transition ${
                   isSelected
-                    ? 'bg-[#FFE500] shadow-[2px_2px_0px_0px_#000]'
-                    : 'bg-[#FFFDF5] hover:bg-white'
+                    ? 'bg-amber-300/20 text-amber-100 ring-amber-300/30'
+                    : 'bg-white/[0.04] text-slate-300 ring-white/10 hover:bg-white/10 hover:text-white'
                 }`}
               >
-                <span className="text-black/60">
+                <span className="text-slate-500">
                   {m.moveNumber}
                   {m.color === 'b' ? '..' : '.'}
                 </span>
                 <span>{m.san}</span>
                 <span
-                  className={`px-1 text-[10px] font-black border border-black ${meta.bg} ${meta.text}`}
+                  className={`rounded px-1 text-[10px] font-bold ring-1 ring-white/15 ${meta.bg} ${meta.text}`}
                 >
                   {meta.symbol}
                 </span>

@@ -46,11 +46,11 @@ interface HistoryEntry {
 }
 
 const QUALITY_DOT: Record<string, string> = {
-  best: 'bg-[#00E599]',
-  good: 'bg-[#38BDF8]',
-  inaccuracy: 'bg-[#FFE500]',
-  mistake: 'bg-[#FB923C]',
-  blunder: 'bg-[#FF4D4D]',
+  best: 'bg-emerald-400',
+  good: 'bg-sky-400',
+  inaccuracy: 'bg-amber-300',
+  mistake: 'bg-orange-400',
+  blunder: 'bg-rose-500',
 };
 
 export function App() {
@@ -651,24 +651,30 @@ export function App() {
   }, [isReviewActive, reviewResult, activeReviewPly, chess, turn, isAiThinking]);
 
   return (
-    <div className="min-h-screen text-black flex flex-col">
+    <div className="relative isolate min-h-screen flex flex-col text-slate-100">
+      {/* Ambient glassmorphism background */}
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        <div className="absolute -left-32 -top-40 h-[26rem] w-[26rem] rounded-full bg-emerald-500/20 blur-[110px]" />
+        <div className="absolute -right-32 top-1/4 h-[30rem] w-[30rem] rounded-full bg-violet-600/25 blur-[120px]" />
+        <div className="absolute -bottom-32 left-1/3 h-[24rem] w-[24rem] rounded-full bg-sky-500/15 blur-[110px]" />
+      </div>
+
       {/* Top Navbar */}
-      <header className="border-b-[3px] border-black bg-[#FFFDF5] sticky top-0 z-30">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-slate-950/35 backdrop-blur-2xl">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-[#FFE500] border-2 border-black shadow-[3px_3px_0px_0px_#000] flex items-center justify-center">
-              <Crown className="w-5 h-5 text-black" />
+            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 ring-1 ring-white/25 shadow-lg shadow-emerald-500/25 flex items-center justify-center">
+              <Crown className="w-5 h-5 text-white" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-xl font-black tracking-tight uppercase text-black">
-                  alkoch
-                </h1>
-                <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 bg-[#00E599] text-black border-2 border-black">
-                  Neo-Brutalism
+                <h1 className="text-xl font-bold tracking-tight text-white">alkoch</h1>
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-200 ring-1 ring-white/15">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+                  Glass
                 </span>
               </div>
-              <p className="text-xs font-bold text-black/70 hidden sm:block">
+              <p className="text-xs text-slate-400 hidden sm:block">
                 Chess AI Coach &amp; Game Review ala Chessis
               </p>
             </div>
@@ -676,14 +682,14 @@ export function App() {
 
           {/* Controls */}
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex bg-white p-1 border-2 border-black shadow-[3px_3px_0px_0px_#000] gap-1">
+            <div className="inline-flex items-center gap-1 rounded-2xl bg-white/[0.06] p-1 ring-1 ring-white/10 backdrop-blur-xl">
               <button
                 type="button"
                 onClick={() => setMode('vs-ai')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase transition ${
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                   mode === 'vs-ai'
-                    ? 'bg-[#FFE500] text-black border-2 border-black'
-                    : 'text-black/70 hover:text-black border-2 border-transparent'
+                    ? 'bg-emerald-400/20 text-emerald-100 ring-1 ring-emerald-300/30'
+                    : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
                 }`}
               >
                 <Bot className="w-3.5 h-3.5" />
@@ -692,10 +698,10 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setMode('analysis')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase transition ${
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                   mode === 'analysis'
-                    ? 'bg-[#38BDF8] text-black border-2 border-black'
-                    : 'text-black/70 hover:text-black border-2 border-transparent'
+                    ? 'bg-sky-400/20 text-sky-100 ring-1 ring-sky-300/30'
+                    : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
                 }`}
               >
                 <Swords className="w-3.5 h-3.5" />
@@ -704,10 +710,10 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setMode('review')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase transition ${
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                   mode === 'review'
-                    ? 'bg-[#00E599] text-black border-2 border-black'
-                    : 'text-black/70 hover:text-black border-2 border-transparent'
+                    ? 'bg-violet-400/20 text-violet-100 ring-1 ring-violet-300/30'
+                    : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
                 }`}
               >
                 <BarChart3 className="w-3.5 h-3.5" />
@@ -715,12 +721,12 @@ export function App() {
               </button>
             </div>
 
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white border-2 border-black shadow-[3px_3px_0px_0px_#000] text-xs">
-              <Cpu className="w-3.5 h-3.5 text-black" />
+            <div className="inline-flex items-center gap-1.5 rounded-xl bg-white/[0.06] px-2.5 py-1.5 ring-1 ring-white/10 backdrop-blur-xl text-xs">
+              <Cpu className="w-3.5 h-3.5 text-slate-400" />
               <select
                 value={depth}
                 onChange={(e) => setDepth(Number(e.target.value))}
-                className="bg-transparent text-black font-black focus:outline-none cursor-pointer"
+                className="cursor-pointer bg-transparent font-semibold text-slate-200 focus:outline-none [&>option]:bg-slate-900 [&>option]:text-slate-100"
                 aria-label="Kedalaman analisis Stockfish"
               >
                 <option value={8}>Cepat (D8)</option>
@@ -730,14 +736,14 @@ export function App() {
             </div>
 
             {mode === 'vs-ai' && (
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#FFE500] border-2 border-black shadow-[3px_3px_0px_0px_#000] text-xs">
-                <Bot className="w-3.5 h-3.5 text-black" />
+              <div className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400/10 px-2.5 py-1.5 ring-1 ring-emerald-300/20 backdrop-blur-xl text-xs">
+                <Bot className="w-3.5 h-3.5 text-emerald-300" />
                 <select
                   value={aiElo ?? 'max'}
                   onChange={(e) =>
                     setAiElo(e.target.value === 'max' ? null : Number(e.target.value))
                   }
-                  className="bg-transparent text-black font-black focus:outline-none cursor-pointer"
+                  className="cursor-pointer bg-transparent font-semibold text-emerald-100 focus:outline-none [&>option]:bg-slate-900 [&>option]:text-slate-100"
                   aria-label="Tingkat kesulitan ELO AI"
                 >
                   <option value={800}>Pemula (~800)</option>
@@ -753,7 +759,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setShowImport((v) => !v)}
-                className="nb-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase bg-white text-black"
+                className="nb-btn inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-200"
               >
                 <FileCode2 className="w-3.5 h-3.5" />
                 FEN / PGN
@@ -766,19 +772,19 @@ export function App() {
         {showImport && mode !== 'review' && (
           <form
             onSubmit={handleImportPosition}
-            className="max-w-7xl mx-auto px-4 pb-3 pt-1 flex flex-col sm:flex-row gap-2"
+            className="max-w-7xl mx-auto px-4 pb-4 pt-1 flex flex-col sm:flex-row gap-2"
           >
             <input
               type="text"
               value={importText}
               onChange={(e) => setImportText(e.target.value)}
               placeholder="Tempel FEN atau PGN di sini..."
-              className="flex-1 px-3 py-2 bg-white border-2 border-black text-xs font-mono text-black placeholder:text-black/50 focus:outline-none focus:bg-[#FFE500]/20"
+              className="flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-xs font-mono text-slate-100 placeholder:text-slate-500 backdrop-blur-xl focus:outline-none focus:ring-2 focus:ring-emerald-400/40"
             />
             <div className="flex items-center gap-2">
               <button
                 type="submit"
-                className="nb-btn px-4 py-2 bg-[#00E599] text-xs font-black uppercase text-black"
+                className="rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 px-4 py-2 text-xs font-bold uppercase tracking-wide text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:brightness-110"
               >
                 Muat Posisi
               </button>
@@ -788,13 +794,13 @@ export function App() {
                   setShowImport(false);
                   setImportError(null);
                 }}
-                className="nb-btn px-3 py-2 bg-white text-xs font-black uppercase text-black"
+                className="nb-btn rounded-xl px-3 py-2 text-xs font-semibold text-slate-300"
               >
                 Tutup
               </button>
             </div>
             {importError && (
-              <p className="text-xs font-bold text-[#FF4D4D] sm:self-center">{importError}</p>
+              <p className="text-xs font-medium text-rose-300 sm:self-center">{importError}</p>
             )}
           </form>
         )}
@@ -806,8 +812,8 @@ export function App() {
         <div className="lg:col-span-7 flex flex-col gap-4">
           {mode !== 'review' && (
             <div className="flex items-center gap-2 overflow-x-auto pb-1.5">
-              <span className="inline-flex items-center gap-1 text-xs font-black uppercase text-black shrink-0 mr-1 px-2 py-1 bg-[#FFE500] border-2 border-black">
-                <BookOpen className="w-3.5 h-3.5" />
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-300 ring-1 ring-white/10 backdrop-blur-xl mr-1">
+                <BookOpen className="w-3.5 h-3.5 text-emerald-300" />
                 Skenario
               </span>
               {COACH_SCENARIOS.map((sc) => (
@@ -815,10 +821,10 @@ export function App() {
                   key={sc.id}
                   type="button"
                   onClick={() => resetToFen(sc.fen)}
-                  className={`nb-btn shrink-0 px-3 py-1.5 text-xs font-black ${
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 backdrop-blur-xl transition ${
                     fen === sc.fen && history.length === 0
-                      ? 'bg-[#00E599] text-black'
-                      : 'bg-white text-black hover:bg-[#FFE500]'
+                      ? 'bg-emerald-400/20 text-emerald-100 ring-emerald-300/30'
+                      : 'bg-white/[0.05] text-slate-300 ring-white/10 hover:bg-white/10 hover:text-white'
                   }`}
                   title={sc.description}
                 >
@@ -829,16 +835,16 @@ export function App() {
           )}
 
           {/* Status & Action Toolbar */}
-          <div className="nb-card flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-white">
+          <div className="nb-card flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
             <div className="flex items-center gap-2.5">
               <span
-                className={`w-3.5 h-3.5 border-2 border-black ${
-                  turn === 'w' ? 'bg-white' : 'bg-black'
+                className={`h-3.5 w-3.5 rounded-full ring-2 ring-white/30 ${
+                  turn === 'w' ? 'bg-white' : 'bg-slate-900 ring-white/40'
                 }`}
               />
               <span
-                className={`text-sm font-black ${
-                  chess.inCheck() ? 'text-[#FF4D4D]' : 'text-black'
+                className={`text-sm font-semibold ${
+                  chess.inCheck() ? 'text-rose-300' : 'text-slate-200'
                 }`}
               >
                 {gameStatusText}
@@ -850,7 +856,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={handleSwitchSide}
-                  className="nb-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-black uppercase bg-[#FFFDF5] text-black"
+                  className="nb-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-200"
                   title="Tukar warna bidak"
                 >
                   <ArrowLeftRight className="w-3.5 h-3.5" />
@@ -860,7 +866,7 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setOrientation((o) => (o === 'w' ? 'b' : 'w'))}
-                className="nb-btn px-2.5 py-1 text-xs font-black uppercase bg-[#FFFDF5] text-black"
+                className="nb-btn px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-200"
               >
                 Putar Papan
               </button>
@@ -868,7 +874,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => resetToFen(COACH_SCENARIOS[0].fen)}
-                  className="nb-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-black uppercase bg-[#FFE500] text-black"
+                  className="nb-btn inline-flex items-center gap-1.5 rounded-xl bg-amber-300/10 px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-amber-200 ring-amber-300/25"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   Reset
@@ -911,7 +917,7 @@ export function App() {
           {mode === 'review' ? (
             <div className="space-y-2">
               {reviewError && (
-                <div className="nb-card p-3 bg-[#FF4D4D] text-white text-xs font-black">
+                <div className="nb-card border-rose-400/25 bg-rose-500/10 p-3 text-xs font-medium text-rose-200">
                   {reviewError}
                 </div>
               )}
@@ -938,17 +944,17 @@ export function App() {
               />
             </div>
           ) : (
-            <div className="nb-card p-3 bg-white">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-black uppercase tracking-wider text-black">
+            <div className="nb-card p-3.5">
+              <div className="flex items-center justify-between mb-2.5 gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
                   Riwayat Langkah ({history.length})
                 </span>
-                <span className="text-[11px] font-bold text-black/60">
+                <span className="text-[11px] font-medium text-slate-500">
                   Klik langkah untuk melihat penjelasan coach
                 </span>
               </div>
               {history.length === 0 ? (
-                <p className="text-xs font-medium text-black/60 italic">
+                <p className="text-xs font-medium italic text-slate-500">
                   Belum ada langkah dimainkan.
                 </p>
               ) : (
@@ -959,21 +965,21 @@ export function App() {
                       (selectedHistoryIdx === null && idx === history.length - 1);
                     const dotClass = h.feedback
                       ? QUALITY_DOT[h.feedback.quality]
-                      : 'bg-gray-300';
+                      : 'bg-slate-600';
 
                     return (
                       <button
                         key={`${h.uci}-${idx}`}
                         type="button"
                         onClick={() => h.feedback && setSelectedHistoryIdx(idx)}
-                        className={`inline-flex items-center gap-1.5 px-2 py-1 text-xs font-mono font-bold border-2 border-black transition ${
+                        className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-mono font-semibold ring-1 backdrop-blur-sm transition ${
                           isSelected
-                            ? 'bg-[#FFE500] text-black shadow-[2px_2px_0px_0px_#000]'
-                            : 'bg-[#FFFDF5] text-black hover:bg-white'
+                            ? 'bg-amber-300/20 text-amber-100 ring-amber-300/30'
+                            : 'bg-white/[0.04] text-slate-300 ring-white/10 hover:bg-white/10 hover:text-white'
                         }`}
                       >
-                        <span className={`w-2.5 h-2.5 border border-black ${dotClass}`} />
-                        <span className="text-black/60">
+                        <span className={`h-2 w-2 rounded-full ${dotClass}`} />
+                        <span className="text-slate-500">
                           {h.moveNumber}
                           {h.color === 'b' ? '..' : '.'}
                         </span>
@@ -988,7 +994,7 @@ export function App() {
         </div>
 
         {/* Right: Natural Language Coach Panel */}
-        <div className="lg:col-span-5 lg:sticky lg:top-20 lg:h-[calc(100vh-7rem)]">
+        <div className="lg:col-span-5 lg:sticky lg:top-24 lg:h-[calc(100vh-7.5rem)]">
           <CoachPanel
             feedback={activeFeedback}
             opening={detectedOpening}

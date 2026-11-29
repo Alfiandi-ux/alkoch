@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
 
     private static final String HOST = "alkoch.local";
     private static final String START_URL = "https://" + HOST + "/index.html";
-    private static final String BG = "#020617";
+    private static final String BG = "#060913";
 
     private WebView web;
 

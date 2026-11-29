@@ -41,24 +41,22 @@ export const EvalGraph: React.FC<Props> = ({ moves, activePly, onSelectPly }) =>
   };
 
   return (
-    <div className="bg-[#18181B] border-2 border-black shadow-[3px_3px_0px_0px_#000] overflow-hidden">
-      <div className="flex items-center justify-between px-2.5 py-1 bg-[#FFE500] border-b-2 border-black text-[10px] font-black uppercase tracking-wider text-black">
+    <div className="nb-card overflow-hidden">
+      <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
         <span>Grafik Evaluasi</span>
         <span>Putih (Atas) / Hitam (Bawah)</span>
       </div>
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-24 cursor-pointer block"
+        className="block h-24 w-full cursor-pointer"
         onClick={handleClick}
         preserveAspectRatio="none"
       >
-        {/* Black advantage background */}
-        <rect x="0" y="0" width={width} height={height} fill="#18181B" />
+        {/* Base */}
+        <rect x="0" y="0" width={width} height={height} fill="rgba(2,6,23,0.35)" />
 
-        {/* White advantage fill under curve from bottom? Wait: white advantage is top, so fill from y=0? No: y=0 is 100% white, y=height is 100% black.
-            Area from curve down to bottom = black? No, area from curve down to bottom is white's bar height! Wait: in an eval bar, white fills from bottom up, or in a graph:
-            Let's fill from curve down to height with #FFFFFF so higher curve = more white area! */}
-        <path d={areaPath} fill="#FFFDF5" />
+        {/* White advantage area */}
+        <path d={areaPath} fill="rgba(226,232,240,0.16)" />
 
         {/* 50% Centerline */}
         <line
@@ -66,14 +64,13 @@ export const EvalGraph: React.FC<Props> = ({ moves, activePly, onSelectPly }) =>
           y1={height / 2}
           x2={width}
           y2={height / 2}
-          stroke="#000000"
+          stroke="rgba(255,255,255,0.18)"
           strokeWidth="1.5"
           strokeDasharray="4 3"
-          opacity="0.45"
         />
 
-        {/* Crisp evaluation curve */}
-        <path d={linePath} fill="none" stroke="#000000" strokeWidth="2.5" />
+        {/* Evaluation curve */}
+        <path d={linePath} fill="none" stroke="#e2e8f0" strokeWidth="2" />
 
         {/* Highlight blunders & brilliant moves */}
         {points.slice(1).map((p) => {
@@ -84,9 +81,9 @@ export const EvalGraph: React.FC<Props> = ({ moves, activePly, onSelectPly }) =>
                 cx={p.x}
                 cy={p.y}
                 r="3.2"
-                fill="#FF4D4D"
-                stroke="#000000"
-                strokeWidth="1.2"
+                fill="#fb7185"
+                stroke="rgba(15,23,42,0.6)"
+                strokeWidth="1"
               />
             );
           }
@@ -97,9 +94,9 @@ export const EvalGraph: React.FC<Props> = ({ moves, activePly, onSelectPly }) =>
                 cx={p.x}
                 cy={p.y}
                 r="3.2"
-                fill="#00E599"
-                stroke="#000000"
-                strokeWidth="1.2"
+                fill="#34d399"
+                stroke="rgba(15,23,42,0.6)"
+                strokeWidth="1"
               />
             );
           }
@@ -112,15 +109,16 @@ export const EvalGraph: React.FC<Props> = ({ moves, activePly, onSelectPly }) =>
           y1="0"
           x2={activePoint.x}
           y2={height}
-          stroke="#38BDF8"
+          stroke="#34d399"
           strokeWidth="2"
+          opacity="0.8"
         />
         <circle
           cx={activePoint.x}
           cy={activePoint.y}
           r="4.5"
-          fill="#FFE500"
-          stroke="#000000"
+          fill="#fbbf24"
+          stroke="rgba(15,23,42,0.7)"
           strokeWidth="2"
         />
       </svg>

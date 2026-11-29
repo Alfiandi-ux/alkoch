@@ -9,19 +9,39 @@ interface Props {
 
 /**
  * Crisp Staunton-style SVG chess pieces (no external CDN dependency).
+ * Subtle vertical gradients + soft shadow give them a chess.com-like finish.
  */
 export const ChessPieceSvg: React.FC<Props> = ({ type, color, className = 'w-4/5 h-4/5' }) => {
   const isWhite = color === 'w';
-  const fill = isWhite ? '#f8fafc' : '#1e293b';
-  const stroke = isWhite ? '#0f172a' : '#e2e8f0';
-  const detailStroke = isWhite ? '#334155' : '#94a3b8';
+  const gradientId = `piece-grad-${color}`;
+  const fill = `url(#${gradientId})`;
+  const stroke = isWhite ? '#4a4a4a' : '#0b0b0b';
+  const detailStroke = isWhite ? '#8a8a8a' : '#6b6b6b';
 
   return (
     <svg
       viewBox="0 0 45 45"
-      className={`${className} select-none drop-shadow-[0_2px_3px_rgba(0,0,0,0.45)]`}
+      className={`${className} select-none drop-shadow-[0_2px_3px_rgba(0,0,0,0.4)]`}
       aria-label={`${color === 'w' ? 'Putih' : 'Hitam'} ${type}`}
     >
+      <defs>
+        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+          {isWhite ? (
+            <>
+              <stop offset="0%" stopColor="#ffffff" />
+              <stop offset="55%" stopColor="#f4f4f4" />
+              <stop offset="100%" stopColor="#d4d4d4" />
+            </>
+          ) : (
+            <>
+              <stop offset="0%" stopColor="#555555" />
+              <stop offset="55%" stopColor="#3a3a3a" />
+              <stop offset="100%" stopColor="#1f1f1f" />
+            </>
+          )}
+        </linearGradient>
+      </defs>
+
       {type === 'p' && (
         <path
           d="M 22.5,9 C 19.5,9 17,11.5 17,14.5 C 17,16.5 18,18.2 19.5,19.2 C 16.5,20.8 14.5,24 14.5,27.5 C 14.5,29.5 15.3,31.3 16.5,32.5 L 12.5,36.5 L 32.5,36.5 L 28.5,32.5 C 29.7,31.3 30.5,29.5 30.5,27.5 C 30.5,24 28.5,20.8 25.5,19.2 C 27,18.2 28,16.5 28,14.5 C 28,11.5 25.5,9 22.5,9 z"

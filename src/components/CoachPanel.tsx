@@ -56,24 +56,24 @@ const QUALITY_STYLES: Record<
   { badge: string; icon: React.ReactNode }
 > = {
   best: {
-    badge: 'bg-[#00E599] text-black',
-    icon: <Sparkles className="w-4 h-4 text-black" />,
+    badge: 'bg-emerald-400/15 text-emerald-300 ring-emerald-300/30',
+    icon: <Sparkles className="w-3.5 h-3.5" />,
   },
   good: {
-    badge: 'bg-[#38BDF8] text-black',
-    icon: <CheckCircle2 className="w-4 h-4 text-black" />,
+    badge: 'bg-sky-400/15 text-sky-300 ring-sky-300/30',
+    icon: <CheckCircle2 className="w-3.5 h-3.5" />,
   },
   inaccuracy: {
-    badge: 'bg-[#FFE500] text-black',
-    icon: <AlertTriangle className="w-4 h-4 text-black" />,
+    badge: 'bg-amber-300/15 text-amber-300 ring-amber-300/30',
+    icon: <AlertTriangle className="w-3.5 h-3.5" />,
   },
   mistake: {
-    badge: 'bg-[#FB923C] text-black',
-    icon: <AlertTriangle className="w-4 h-4 text-black" />,
+    badge: 'bg-orange-400/15 text-orange-300 ring-orange-300/30',
+    icon: <AlertTriangle className="w-3.5 h-3.5" />,
   },
   blunder: {
-    badge: 'bg-[#FF4D4D] text-white',
-    icon: <ShieldAlert className="w-4 h-4 text-white" />,
+    badge: 'bg-rose-500/15 text-rose-300 ring-rose-400/30',
+    icon: <ShieldAlert className="w-3.5 h-3.5" />,
   },
 };
 
@@ -98,23 +98,23 @@ export const CoachPanel: React.FC<Props> = ({
   onClearPreview,
 }) => {
   return (
-    <div className="flex flex-col h-full nb-card-lg bg-white overflow-hidden">
+    <div className="flex h-full flex-col overflow-hidden nb-card-lg">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b-[3px] border-black bg-[#FFE500] gap-2 flex-wrap">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.04] px-4 py-3">
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 bg-[#00E599] border-2 border-black" />
-          <h2 className="font-black text-sm uppercase tracking-wider text-black">
+          <div className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.85)]" />
+          <h2 className="text-sm font-semibold tracking-wide text-white">
             alkoch AI Coach
           </h2>
         </div>
 
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="flex flex-wrap items-center gap-1.5">
           {onHint && (
             <button
               type="button"
               onClick={onHint}
               disabled={!canHint || isHintLoading}
-              className="nb-btn inline-flex items-center gap-1 px-2.5 py-1 text-xs font-black uppercase bg-[#00E599] text-black disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-400/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-emerald-200 ring-1 ring-emerald-300/25 transition hover:bg-emerald-400/25 disabled:opacity-40"
               title="Minta petunjuk langkah terbaik pada posisi saat ini"
             >
               {isHintLoading ? (
@@ -128,7 +128,7 @@ export const CoachPanel: React.FC<Props> = ({
           <button
             type="button"
             onClick={onToggleArrows}
-            className="nb-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-black uppercase bg-white text-black"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-300 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white"
             title="Tampilkan atau sembunyikan panah analisis di papan"
           >
             {showArrows ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
@@ -138,7 +138,7 @@ export const CoachPanel: React.FC<Props> = ({
             <button
               type="button"
               onClick={onUndoMove}
-              className="nb-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-black uppercase bg-white text-black"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-300 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white"
               title="Ulangi langkah terakhir"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -149,30 +149,30 @@ export const CoachPanel: React.FC<Props> = ({
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-[#FFFDF5]">
+      <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto p-4">
         {opening && (
-          <div className="nb-card p-3 bg-[#E0F2FE] space-y-1">
+          <div className="nb-card space-y-1 border-sky-300/20 bg-sky-400/[0.07] p-3">
             <div className="flex items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-black">
-                <BookOpen className="w-3.5 h-3.5" />
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-sky-100">
+                <BookOpen className="w-3.5 h-3.5 text-sky-300" />
                 <span>{opening.name}</span>
               </div>
-              <span className="text-[10px] font-mono font-black px-1.5 py-0.5 bg-white border-2 border-black text-black">
+              <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-100 ring-1 ring-white/15">
                 ECO {opening.eco}
               </span>
             </div>
-            <p className="text-xs font-medium text-black/85 leading-snug">{opening.idea}</p>
+            <p className="text-xs leading-snug text-slate-300">{opening.idea}</p>
           </div>
         )}
 
         {(multiPvLines.length > 0 || isMultiPvLoading) && (
-          <div className="nb-card p-3 bg-white space-y-2">
+          <div className="nb-card space-y-2 p-3">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-black uppercase tracking-wider px-2 py-0.5 bg-[#38BDF8] border-2 border-black text-black">
+              <span className="rounded-md bg-sky-400/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-sky-200 ring-1 ring-sky-300/25">
                 Top Kandidat (MultiPV)
               </span>
               {isMultiPvLoading && (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-black" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-300" />
               )}
             </div>
             {multiPvLines.length > 0 && (
@@ -180,12 +180,12 @@ export const CoachPanel: React.FC<Props> = ({
                 {multiPvLines.map((line) => (
                   <div
                     key={line.multipv}
-                    className="flex items-center gap-2 text-xs bg-[#FFFDF5] border-2 border-black px-2 py-1.5"
+                    className="flex items-center gap-2 rounded-lg bg-white/[0.04] px-2 py-1.5 text-xs ring-1 ring-white/10"
                   >
-                    <span className="font-mono font-black text-black/60 shrink-0">
+                    <span className="shrink-0 font-mono font-semibold text-slate-500">
                       #{line.multipv}
                     </span>
-                    <span className="font-mono font-black px-1.5 py-0.5 bg-[#FFE500] border border-black text-[11px] shrink-0">
+                    <span className="shrink-0 rounded-md bg-slate-950/60 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-200 ring-1 ring-white/10">
                       {line.evalText}
                     </span>
                     <div className="flex flex-wrap gap-1 overflow-hidden">
@@ -204,10 +204,10 @@ export const CoachPanel: React.FC<Props> = ({
                                 idx
                               )
                             }
-                            className={`font-mono font-bold text-[11px] px-1 py-0.5 border border-black transition cursor-pointer ${
+                            className={`cursor-pointer rounded px-1 py-0.5 font-mono text-[11px] font-medium ring-1 transition ${
                               isActive
-                                ? 'bg-[#00E599] text-black'
-                                : 'bg-white text-black hover:bg-[#FFE500]'
+                                ? 'bg-emerald-400/25 text-emerald-100 ring-emerald-300/30'
+                                : 'bg-white/[0.05] text-slate-300 ring-white/10 hover:bg-white/10 hover:text-white'
                             }`}
                             title="Klik untuk pratinjau langkah ini"
                           >
@@ -224,21 +224,21 @@ export const CoachPanel: React.FC<Props> = ({
         )}
 
         {hintText && (
-          <div className="nb-card p-3 bg-[#ECFDF5] flex items-start gap-2 text-xs font-bold text-black">
-            <HelpCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#00A86B]" />
+          <div className="nb-card flex items-start gap-2 border-emerald-300/20 bg-emerald-400/[0.07] p-3 text-xs font-medium text-emerald-100/90">
+            <HelpCircle className="mt-0.5 w-4 h-4 shrink-0 text-emerald-300" />
             <span>{hintText}</span>
           </div>
         )}
 
         {activePreviewKey && onClearPreview && (
-          <div className="nb-card p-2.5 bg-[#FFE500] flex items-center justify-between gap-2">
-            <span className="text-xs font-black uppercase text-black">
+          <div className="nb-card flex items-center justify-between gap-2 border-amber-300/25 bg-amber-300/[0.10] p-2.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-amber-100">
               Mode Pratinjau Variasi Aktif
             </span>
             <button
               type="button"
               onClick={onClearPreview}
-              className="nb-btn inline-flex items-center gap-1 px-2 py-0.5 bg-white text-[11px] font-black uppercase text-black"
+              className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-[11px] font-semibold uppercase text-amber-100 ring-1 ring-white/15 transition hover:bg-white/15"
             >
               <X className="w-3 h-3" />
               Kembali
@@ -246,63 +246,65 @@ export const CoachPanel: React.FC<Props> = ({
           </div>
         )}
         {isAnalyzing && (
-          <div className="nb-card p-3.5 bg-[#FFE500] flex items-center gap-3 text-black text-sm font-bold">
-            <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+          <div className="nb-card flex items-center gap-3 border-amber-300/25 bg-amber-300/[0.10] p-3.5 text-sm font-medium text-amber-100">
+            <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
             <span>Stockfish sedang mengevaluasi posisi &amp; menyusun penjelasan...</span>
           </div>
         )}
 
         {!feedback && !isAnalyzing && (
-          <div className="nb-card p-5 bg-white text-center space-y-2.5">
-            <div className="w-11 h-11 mx-auto bg-[#00E599] border-2 border-black shadow-[3px_3px_0px_0px_#000] flex items-center justify-center">
-              <Sparkles className="w-6 h-6 text-black" />
+          <div className="nb-card space-y-2.5 p-5 text-center">
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400/30 to-teal-500/20 ring-1 ring-emerald-300/30 shadow-lg shadow-emerald-500/10">
+              <Sparkles className="w-5 h-5 text-emerald-200" />
             </div>
-            <p className="text-sm font-black uppercase text-black">
+            <p className="text-sm font-semibold uppercase tracking-wide text-white">
               Siap Melatih Permainanmu
             </p>
-            <p className="text-xs font-medium text-black/80 leading-relaxed">
+            <p className="text-xs leading-relaxed text-slate-400">
               Jalankan satu langkah di papan catur, pilih skenario latihan, atau buka tab{' '}
-              <strong className="px-1 bg-[#FFE500] border border-black">Cek Permainan</strong>{' '}
+              <strong className="rounded bg-amber-300/15 px-1 font-semibold text-amber-200">
+                Cek Permainan
+              </strong>{' '}
               untuk menganalisis seluruh game seperti Chessis!
             </p>
           </div>
         )}
 
         {feedback && (
-          <div className="space-y-4">
+          <div className="space-y-3.5">
             {/* Quality & Eval Summary */}
-            <div className="nb-card p-3.5 bg-white">
-              <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
+            <div className="nb-card p-3.5">
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-black uppercase border-2 border-black shadow-[2px_2px_0px_0px_#000] ${
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide ring-1 ${
                       QUALITY_STYLES[feedback.quality].badge
                     }`}
                   >
                     {QUALITY_STYLES[feedback.quality].icon}
                     {feedback.qualityLabel}
                   </span>
-                  <span className="text-sm font-mono font-black text-black">
+                  <span className="text-sm font-mono font-semibold text-white">
                     {feedback.moveNumber}.
                     {feedback.moverColor === 'b' ? '..' : ''} {feedback.playedSan}
                   </span>
                 </div>
 
-                <div className="text-xs font-mono font-bold text-black bg-[#FFFDF5] px-2 py-0.5 border-2 border-black">
+                <div className="rounded-lg bg-slate-950/50 px-2 py-1 font-mono text-xs text-slate-400 ring-1 ring-white/10">
                   {feedback.evalBefore} →{' '}
-                  <span className="font-black">{feedback.evalAfter}</span>
+                  <span className="font-semibold text-slate-100">{feedback.evalAfter}</span>
                 </div>
               </div>
-              <p className="text-sm text-black font-bold leading-snug">
+              <p className="text-sm font-medium leading-snug text-slate-100">
                 {feedback.headline}
               </p>
 
               {feedback.tacticsFound.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mt-2.5">
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
                   {feedback.tacticsFound.map((tactic) => (
                     <span
                       key={tactic}
-                      className="text-[10px] font-black uppercase px-2 py-0.5 bg-[#A7F3D0] text-black border-2 border-black"
+                      className="rounded-md bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-200 ring-1 ring-emerald-300/20"
                     >
                       ⚡ {tactic}
                     </span>
@@ -318,7 +320,7 @@ export const CoachPanel: React.FC<Props> = ({
                   <button
                     type="button"
                     onClick={() => onRetryMistake(feedback)}
-                    className="nb-btn mt-3 w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-[#FFE500] text-xs font-black uppercase text-black"
+                    className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-amber-300/15 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-amber-100 ring-1 ring-amber-300/30 transition hover:bg-amber-300/25"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     Coba Lagi Langkah Ini
@@ -327,8 +329,8 @@ export const CoachPanel: React.FC<Props> = ({
             </div>
 
             {/* 1. Mengapa Langkah Buruk / Evaluasi Langkah */}
-            <div className="nb-card p-3.5 bg-[#FFFBEB] space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[#FFE500] border-2 border-black text-black text-[11px] font-black uppercase tracking-wider">
+            <div className="nb-card space-y-2 border-amber-300/15 bg-amber-300/[0.06] p-3.5">
+              <div className="inline-flex items-center gap-1.5 rounded-md bg-amber-300/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-200 ring-1 ring-amber-300/25">
                 <AlertTriangle className="w-3.5 h-3.5" />
                 <span>
                   {feedback.quality === 'best' || feedback.quality === 'good'
@@ -336,25 +338,25 @@ export const CoachPanel: React.FC<Props> = ({
                     : 'Mengapa Langkah Ini Buruk'}
                 </span>
               </div>
-              <p className="text-sm font-medium text-black leading-relaxed">
+              <p className="text-sm leading-relaxed text-slate-200">
                 {feedback.whyBad}
               </p>
             </div>
 
             {/* 2. Apa Ancaman Lawan */}
-            <div className="nb-card p-3.5 bg-[#FFF1F2] space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[#FF4D4D] border-2 border-black text-white text-[11px] font-black uppercase tracking-wider">
+            <div className="nb-card space-y-2 border-rose-400/20 bg-rose-500/[0.07] p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1.5 rounded-md bg-rose-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-rose-200 ring-1 ring-rose-400/30">
                   <ShieldAlert className="w-3.5 h-3.5" />
                   <span>Apa Ancaman Lawan</span>
                 </div>
                 {showArrows && feedback.quality !== 'best' && feedback.quality !== 'good' && (
-                  <span className="text-[10px] font-black uppercase px-1.5 py-0.5 bg-white border border-black text-[#FF4D4D]">
+                  <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-rose-200 ring-1 ring-rose-400/25">
                     Panah Merah
                   </span>
                 )}
               </div>
-              <p className="text-sm font-medium text-black leading-relaxed">
+              <p className="text-sm leading-relaxed text-slate-200">
                 {feedback.opponentThreat}
               </p>
               {feedback.threatLineSan.length > 0 && (
@@ -374,10 +376,10 @@ export const CoachPanel: React.FC<Props> = ({
                             idx
                           )
                         }
-                        className={`text-[11px] font-mono font-bold px-1.5 py-0.5 border-2 border-black transition cursor-pointer ${
+                        className={`cursor-pointer rounded px-1.5 py-0.5 font-mono text-[11px] font-medium ring-1 transition ${
                           isActive
-                            ? 'bg-[#FF4D4D] text-white shadow-[2px_2px_0px_0px_#000]'
-                            : 'bg-white text-black hover:bg-[#FFE500]'
+                            ? 'bg-rose-500/30 text-rose-100 ring-rose-400/40'
+                            : 'bg-white/[0.05] text-slate-300 ring-white/10 hover:bg-white/10 hover:text-white'
                         }`}
                         title="Klik untuk pratinjau posisi pada langkah ini"
                       >
@@ -390,19 +392,19 @@ export const CoachPanel: React.FC<Props> = ({
             </div>
 
             {/* 3. Langkah Alternatif Lebih Baik */}
-            <div className="nb-card p-3.5 bg-[#ECFDF5] space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[#00E599] border-2 border-black text-black text-[11px] font-black uppercase tracking-wider">
+            <div className="nb-card space-y-2 border-emerald-300/20 bg-emerald-400/[0.07] p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1.5 rounded-md bg-emerald-400/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-200 ring-1 ring-emerald-300/25">
                   <Lightbulb className="w-3.5 h-3.5" />
                   <span>Langkah Alternatif Lebih Baik</span>
                 </div>
                 {showArrows && (
-                  <span className="text-[10px] font-black uppercase px-1.5 py-0.5 bg-white border border-black text-[#00A86B]">
+                  <span className="rounded bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-200 ring-1 ring-emerald-300/20">
                     Panah Hijau
                   </span>
                 )}
               </div>
-              <p className="text-sm font-medium text-black leading-relaxed">
+              <p className="text-sm leading-relaxed text-slate-200">
                 {feedback.betterAlternative}
               </p>
               {feedback.bestLineSan.length > 0 && (
@@ -422,10 +424,10 @@ export const CoachPanel: React.FC<Props> = ({
                             idx
                           )
                         }
-                        className={`text-[11px] font-mono font-bold px-1.5 py-0.5 border-2 border-black transition cursor-pointer ${
+                        className={`cursor-pointer rounded px-1.5 py-0.5 font-mono text-[11px] font-medium ring-1 transition ${
                           isActive
-                            ? 'bg-[#00E599] text-black shadow-[2px_2px_0px_0px_#000]'
-                            : 'bg-white text-black hover:bg-[#FFE500]'
+                            ? 'bg-emerald-400/25 text-emerald-100 ring-emerald-300/40'
+                            : 'bg-white/[0.05] text-slate-300 ring-white/10 hover:bg-white/10 hover:text-white'
                         }`}
                         title="Klik untuk pratinjau posisi pada langkah ini"
                       >

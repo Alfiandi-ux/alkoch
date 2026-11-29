@@ -19,44 +19,50 @@ export const EvalBar: React.FC<Props> = ({ cp, mate, orientation }) => {
   const label = formatEval(cp, mate);
   const whiteAdvantage = (mate !== null && mate > 0) || (mate === null && (cp ?? 0) >= 0);
 
+  const labelPosition = whiteAdvantage
+    ? orientation === 'w'
+      ? 'bottom-1'
+      : 'top-1'
+    : orientation === 'w'
+    ? 'top-1'
+    : 'bottom-1';
+
   return (
     <div
-      className="relative w-8 sm:w-9 h-full min-h-[280px] border-[2.5px] border-black shadow-[4px_4px_0px_0px_#000] overflow-hidden bg-[#18181B] flex flex-col justify-between select-none"
+      className="relative flex h-full min-h-[280px] w-9 shrink-0 select-none flex-col items-center"
       title={`Evaluasi posisi: ${label}`}
     >
-      {orientation === 'w' ? (
-        <>
-          <div
-            className="w-full bg-[#18181B] transition-all duration-300 ease-out"
-            style={{ height: `${100 - whitePercent}%` }}
-          />
-          <div
-            className="w-full bg-white border-t-2 border-black transition-all duration-300 ease-out"
-            style={{ height: `${whitePercent}%` }}
-          />
-        </>
-      ) : (
-        <>
-          <div
-            className="w-full bg-white border-b-2 border-black transition-all duration-300 ease-out"
-            style={{ height: `${whitePercent}%` }}
-          />
-          <div
-            className="w-full bg-[#18181B] transition-all duration-300 ease-out"
-            style={{ height: `${100 - whitePercent}%` }}
-          />
-        </>
-      )}
+      <div className="relative w-4 flex-1 overflow-hidden rounded-full bg-slate-950/80 ring-1 ring-white/15 shadow-[inset_0_2px_10px_rgba(0,0,0,0.65)] sm:w-[18px]">
+        {orientation === 'w' ? (
+          <>
+            <div
+              className="absolute inset-x-0 top-0 bg-slate-950 transition-all duration-300 ease-out"
+              style={{ height: `${100 - whitePercent}%` }}
+            />
+            <div
+              className="absolute inset-x-0 bottom-0 rounded-b-full bg-gradient-to-b from-white to-slate-200 transition-all duration-300 ease-out"
+              style={{ height: `${whitePercent}%` }}
+            />
+          </>
+        ) : (
+          <>
+            <div
+              className="absolute inset-x-0 top-0 rounded-t-full bg-gradient-to-b from-white to-slate-200 transition-all duration-300 ease-out"
+              style={{ height: `${whitePercent}%` }}
+            />
+            <div
+              className="absolute inset-x-0 bottom-0 bg-slate-950 transition-all duration-300 ease-out"
+              style={{ height: `${100 - whitePercent}%` }}
+            />
+          </>
+        )}
+      </div>
 
       <span
-        className={`absolute left-1/2 -translate-x-1/2 text-[10px] font-mono font-black px-1 py-0.5 border border-black ${
+        className={`absolute left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-md px-1.5 py-0.5 font-mono text-[9px] font-bold ring-1 backdrop-blur-md ${labelPosition} ${
           whiteAdvantage
-            ? orientation === 'w'
-              ? 'bottom-1.5 bg-[#FFE500] text-black'
-              : 'top-1.5 bg-[#FFE500] text-black'
-            : orientation === 'w'
-            ? 'top-1.5 bg-white text-black'
-            : 'bottom-1.5 bg-white text-black'
+            ? 'bg-white/90 text-slate-900 ring-white/50'
+            : 'bg-slate-900/90 text-slate-100 ring-white/20'
         }`}
       >
         {label}

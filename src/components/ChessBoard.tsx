@@ -92,8 +92,8 @@ export const ChessBoard: React.FC<Props> = ({
   };
 
   return (
-    <div className="relative aspect-square w-full max-w-[540px] select-none nb-card-lg overflow-hidden bg-white">
-      <div className="grid grid-cols-8 grid-rows-8 w-full h-full">
+    <div className="relative aspect-square w-full max-w-[540px] select-none rounded-[1.15rem] board-shell p-2 sm:p-2.5">
+      <div className="relative grid h-full w-full grid-cols-8 grid-rows-8 board-grid">
         {orderedRanks.map((rank, rIdx) =>
           orderedFiles.map((file, fIdx) => {
             const sq = `${file}${rank}` as Square;
@@ -106,42 +106,56 @@ export const ChessBoard: React.FC<Props> = ({
             const isKingInCheck =
               inCheck && piece?.type === 'k' && piece.color === turn;
 
-            let bgClass = isLight ? 'bg-[#FFFDF5]' : 'bg-[#6EE7B7]';
-            if (isSelected) {
-              bgClass = 'bg-[#FFE500]';
-            } else if (isLastMove) {
-              bgClass = isLight ? 'bg-[#FEF08A]' : 'bg-[#FACC15]';
-            }
-
             return (
               <button
                 key={sq}
                 type="button"
                 onClick={() => handleSquareClick(sq)}
-                className={`relative flex items-center justify-center transition-colors duration-75 focus:outline-none ${bgClass}`}
+                className={`relative flex items-center justify-center focus:outline-none ${
+                  isLight ? 'square-light' : 'square-dark'
+                }`}
                 aria-label={`Petak ${sq}`}
               >
-                {isKingInCheck && (
-                  <div className="absolute inset-0 bg-[#FF4D4D]/75 border-2 border-black pointer-events-none" />
-                )}
+                {/* chess.com-style yellow highlight */}
+                {isSelected ? (
+                  <div className="square-highlight" />
+                ) : isLastMove ? (
+                  <div className="square-highlight-soft" />
+                ) : null}
 
-                {piece && <ChessPieceSvg type={piece.type} color={piece.color} />}
+                {isKingInCheck && <div className="square-check" />}
+
+                {piece && (
+                  <ChessPieceSvg
+                    type={piece.type}
+                    color={piece.color}
+                    className="relative z-10 h-[86%] w-[86%]"
+                  />
+                )}
 
                 {isLegalTarget && !isCaptureTarget && (
-                  <span className="absolute w-3.5 h-3.5 rounded-full bg-black/45 pointer-events-none" />
+                  <span className="legal-dot z-10" />
                 )}
                 {isLegalTarget && isCaptureTarget && (
-                  <span className="absolute inset-1 rounded-full border-[4px] border-black/55 pointer-events-none" />
+                  <span className="legal-capture-ring z-20" />
                 )}
 
-                {/* Coordinates */}
+                {/* Coordinates, chess.com-style: ranks left, files bottom */}
                 {fIdx === 0 && (
-                  <span className="absolute top-0.5 left-1 text-[10px] font-mono font-black leading-none pointer-events-none text-black/80">
+                  <span
+                    className={`pointer-events-none absolute left-1 top-0.5 z-20 text-[10px] font-bold leading-none ${
+                      isLight ? 'coord-light' : 'coord-dark'
+                    }`}
+                  >
                     {rank}
                   </span>
                 )}
                 {rIdx === 7 && (
-                  <span className="absolute bottom-0.5 right-1 text-[10px] font-mono font-black leading-none pointer-events-none text-black/80">
+                  <span
+                    className={`pointer-events-none absolute bottom-0.5 right-1 z-20 text-[10px] font-bold leading-none ${
+                      isLight ? 'coord-light' : 'coord-dark'
+                    }`}
+                  >
                     {file}
                   </span>
                 )}
@@ -149,73 +163,74 @@ export const ChessBoard: React.FC<Props> = ({
             );
           })
         )}
+
+        {/* SVG Arrows Overlay */}
+        {showArrows && arrows.length > 0 && (
+          <svg
+            viewBox="0 0 800 800"
+            className="pointer-events-none absolute inset-0 z-30 h-full w-full"
+          >
+            <defs>
+              <marker id="arrow-emerald" markerWidth="4" markerHeight="4" refX="2.4" refY="2" orient="auto">
+                <polygon points="0 0, 4 2, 0 4" fill="#81b64c" />
+              </marker>
+              <marker id="arrow-red" markerWidth="4" markerHeight="4" refX="2.4" refY="2" orient="auto">
+                <polygon points="0 0, 4 2, 0 4" fill="#e5484d" />
+              </marker>
+              <marker id="arrow-amber" markerWidth="4" markerHeight="4" refX="2.4" refY="2" orient="auto">
+                <polygon points="0 0, 4 2, 0 4" fill="#f5a524" />
+              </marker>
+            </defs>
+            {arrows.map((arrow, idx) => {
+              const p1 = squareToCoords(arrow.from, orientation);
+              const p2 = squareToCoords(arrow.to, orientation);
+              const dx = p2.x - p1.x;
+              const dy = p2.y - p1.y;
+              const len = Math.hypot(dx, dy) || 1;
+              const shorten = 18;
+              const x2 = p2.x - (dx / len) * shorten;
+              const y2 = p2.y - (dy / len) * shorten;
+              const strokeColor =
+                arrow.color === 'emerald'
+                  ? '#81b64c'
+                  : arrow.color === 'red'
+                  ? '#e5484d'
+                  : '#f5a524';
+
+              return (
+                <g key={`${arrow.from}-${arrow.to}-${idx}`} opacity="0.9">
+                  <line
+                    x1={p1.x}
+                    y1={p1.y}
+                    x2={x2}
+                    y2={y2}
+                    stroke="#0f172a"
+                    strokeOpacity="0.35"
+                    strokeWidth="14"
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1={p1.x}
+                    y1={p1.y}
+                    x2={x2}
+                    y2={y2}
+                    stroke={strokeColor}
+                    strokeWidth="10"
+                    strokeLinecap="round"
+                    markerEnd={`url(#arrow-${arrow.color})`}
+                  />
+                </g>
+              );
+            })}
+          </svg>
+        )}
       </div>
-
-      {/* SVG Arrows Overlay */}
-      {showArrows && arrows.length > 0 && (
-        <svg
-          viewBox="0 0 800 800"
-          className="absolute inset-0 w-full h-full pointer-events-none"
-        >
-          <defs>
-            <marker id="arrow-emerald" markerWidth="4" markerHeight="4" refX="2.4" refY="2" orient="auto">
-              <polygon points="0 0, 4 2, 0 4" fill="#00C875" stroke="#000" strokeWidth="0.4" />
-            </marker>
-            <marker id="arrow-red" markerWidth="4" markerHeight="4" refX="2.4" refY="2" orient="auto">
-              <polygon points="0 0, 4 2, 0 4" fill="#FF3B3B" stroke="#000" strokeWidth="0.4" />
-            </marker>
-            <marker id="arrow-amber" markerWidth="4" markerHeight="4" refX="2.4" refY="2" orient="auto">
-              <polygon points="0 0, 4 2, 0 4" fill="#FF9500" stroke="#000" strokeWidth="0.4" />
-            </marker>
-          </defs>
-          {arrows.map((arrow, idx) => {
-            const p1 = squareToCoords(arrow.from, orientation);
-            const p2 = squareToCoords(arrow.to, orientation);
-            const dx = p2.x - p1.x;
-            const dy = p2.y - p1.y;
-            const len = Math.hypot(dx, dy) || 1;
-            const shorten = 18;
-            const x2 = p2.x - (dx / len) * shorten;
-            const y2 = p2.y - (dy / len) * shorten;
-            const strokeColor =
-              arrow.color === 'emerald'
-                ? '#00C875'
-                : arrow.color === 'red'
-                ? '#FF3B3B'
-                : '#FF9500';
-
-            return (
-              <g key={`${arrow.from}-${arrow.to}-${idx}`} opacity="0.9">
-                <line
-                  x1={p1.x}
-                  y1={p1.y}
-                  x2={x2}
-                  y2={y2}
-                  stroke="#000000"
-                  strokeWidth="16"
-                  strokeLinecap="round"
-                />
-                <line
-                  x1={p1.x}
-                  y1={p1.y}
-                  x2={x2}
-                  y2={y2}
-                  stroke={strokeColor}
-                  strokeWidth="11"
-                  strokeLinecap="round"
-                  markerEnd={`url(#arrow-${arrow.color})`}
-                />
-              </g>
-            );
-          })}
-        </svg>
-      )}
 
       {/* Promotion Modal */}
       {pendingPromotion && (
-        <div className="absolute inset-0 bg-black/60 flex items-center justify-center z-20">
-          <div className="nb-card-lg bg-[#FFFDF5] p-4 text-center">
-            <p className="text-xs font-black uppercase tracking-wider text-black mb-3">
+        <div className="absolute inset-0 z-40 flex items-center justify-center rounded-[1.15rem] bg-slate-950/60 p-4 backdrop-blur-md">
+          <div className="nb-card-lg bg-slate-900/70 p-4 text-center">
+            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-300">
               Pilih Promosi Pion
             </p>
             <div className="flex gap-2">
@@ -224,9 +239,13 @@ export const ChessBoard: React.FC<Props> = ({
                   key={promo}
                   type="button"
                   onClick={() => handlePromotionSelect(promo)}
-                  className="nb-btn w-14 h-14 bg-white hover:bg-[#FFE500] flex items-center justify-center"
+                  className="flex h-14 w-14 items-center justify-center rounded-xl bg-white/[0.06] ring-1 ring-white/15 transition hover:bg-emerald-400/20 hover:ring-emerald-300/40"
                 >
-                  <ChessPieceSvg type={promo} color={pendingPromotion.color} className="w-10 h-10" />
+                  <ChessPieceSvg
+                    type={promo}
+                    color={pendingPromotion.color}
+                    className="h-10 w-10"
+                  />
                 </button>
               ))}
             </div>
