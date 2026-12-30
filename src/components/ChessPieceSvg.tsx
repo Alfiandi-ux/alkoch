@@ -21,7 +21,7 @@ export const ChessPieceSvg: React.FC<Props> = ({ type, color, className = 'w-4/5
   return (
     <svg
       viewBox="0 0 45 45"
-      className={`${className} select-none drop-shadow-[0_2px_3px_rgba(0,0,0,0.4)]`}
+      className={`${className} select-none drop-shadow-[0_2px_2px_rgba(15,23,42,0.32)]`}
       aria-label={`${color === 'w' ? 'Putih' : 'Hitam'} ${type}`}
     >
       <defs>

@@ -42,21 +42,25 @@ export const EvalGraph: React.FC<Props> = ({ moves, activePly, onSelectPly }) =>
 
   return (
     <div className="nb-card overflow-hidden">
-      <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
         <span>Grafik Evaluasi</span>
-        <span>Putih (Atas) / Hitam (Bawah)</span>
+        <span className="hidden font-medium normal-case tracking-normal text-slate-400 sm:inline">
+          Putih (atas) · Hitam (bawah)
+        </span>
       </div>
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="block h-24 w-full cursor-pointer"
+        className="block h-28 w-full cursor-pointer touch-manipulation"
         onClick={handleClick}
         preserveAspectRatio="none"
+        role="img"
+        aria-label="Grafik evaluasi permainan"
       >
         {/* Base */}
-        <rect x="0" y="0" width={width} height={height} fill="rgba(2,6,23,0.35)" />
+        <rect x="0" y="0" width={width} height={height} fill="#f8fafc" />
 
         {/* White advantage area */}
-        <path d={areaPath} fill="rgba(226,232,240,0.16)" />
+        <path d={areaPath} fill="rgba(56,189,248,0.18)" />
 
         {/* 50% Centerline */}
         <line
@@ -64,13 +68,20 @@ export const EvalGraph: React.FC<Props> = ({ moves, activePly, onSelectPly }) =>
           y1={height / 2}
           x2={width}
           y2={height / 2}
-          stroke="rgba(255,255,255,0.18)"
+          stroke="#cbd5e1"
           strokeWidth="1.5"
           strokeDasharray="4 3"
         />
 
         {/* Evaluation curve */}
-        <path d={linePath} fill="none" stroke="#e2e8f0" strokeWidth="2" />
+        <path
+          d={linePath}
+          fill="none"
+          stroke="#2563eb"
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
 
         {/* Highlight blunders & brilliant moves */}
         {points.slice(1).map((p) => {
@@ -81,9 +92,9 @@ export const EvalGraph: React.FC<Props> = ({ moves, activePly, onSelectPly }) =>
                 cx={p.x}
                 cy={p.y}
                 r="3.2"
-                fill="#fb7185"
-                stroke="rgba(15,23,42,0.6)"
-                strokeWidth="1"
+                fill="#f43f5e"
+                stroke="#ffffff"
+                strokeWidth="1.2"
               />
             );
           }
@@ -94,9 +105,9 @@ export const EvalGraph: React.FC<Props> = ({ moves, activePly, onSelectPly }) =>
                 cx={p.x}
                 cy={p.y}
                 r="3.2"
-                fill="#34d399"
-                stroke="rgba(15,23,42,0.6)"
-                strokeWidth="1"
+                fill="#10b981"
+                stroke="#ffffff"
+                strokeWidth="1.2"
               />
             );
           }
@@ -109,16 +120,16 @@ export const EvalGraph: React.FC<Props> = ({ moves, activePly, onSelectPly }) =>
           y1="0"
           x2={activePoint.x}
           y2={height}
-          stroke="#34d399"
+          stroke="#f59e0b"
           strokeWidth="2"
-          opacity="0.8"
+          opacity="0.9"
         />
         <circle
           cx={activePoint.x}
           cy={activePoint.y}
           r="4.5"
-          fill="#fbbf24"
-          stroke="rgba(15,23,42,0.7)"
+          fill="#f59e0b"
+          stroke="#ffffff"
           strokeWidth="2"
         />
       </svg>

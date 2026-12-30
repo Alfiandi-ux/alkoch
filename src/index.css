@@ -2,139 +2,129 @@
 
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light;
+    -webkit-tap-highlight-color: transparent;
     scrollbar-gutter: stable;
   }
 
   body {
     font-family: 'Inter', 'Space Grotesk', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     min-height: 100vh;
-    color: #e2e8f0;
-    background-color: #060913;
+    color: #1e293b;
+    background-color: #f6f8fc;
     background-image:
-      radial-gradient(ellipse 80% 60% at 12% -5%, rgba(16, 185, 129, 0.20), transparent 60%),
-      radial-gradient(ellipse 70% 55% at 88% 8%, rgba(139, 92, 246, 0.22), transparent 62%),
-      radial-gradient(ellipse 70% 55% at 50% 105%, rgba(56, 189, 248, 0.16), transparent 65%),
-      linear-gradient(180deg, #080c18 0%, #050810 100%);
+      radial-gradient(ellipse 70% 45% at 0% 0%, rgba(253, 224, 71, 0.22), transparent 62%),
+      radial-gradient(ellipse 60% 42% at 100% 0%, rgba(125, 211, 252, 0.26), transparent 60%),
+      radial-gradient(ellipse 70% 45% at 50% 100%, rgba(196, 181, 253, 0.16), transparent 65%);
     background-attachment: fixed;
     -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: none;
   }
 
   ::selection {
-    background: rgba(52, 211, 153, 0.35);
-    color: #ffffff;
+    background: rgba(56, 189, 248, 0.28);
+    color: #0f172a;
+  }
+
+  :focus-visible {
+    outline: 2px solid #0ea5e9;
+    outline-offset: 2px;
   }
 }
 
 @layer components {
-  /* Glass surfaces (names kept from the previous theme so markup stays lean) */
+  /* Bright, minimal surfaces (class names kept from previous themes) */
   .nb-card {
     position: relative;
-    border-radius: 1rem;
-    background-color: rgba(255, 255, 255, 0.065);
-    background-image: linear-gradient(
-      155deg,
-      rgba(255, 255, 255, 0.055) 0%,
-      rgba(255, 255, 255, 0) 45%
-    );
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    backdrop-filter: blur(18px) saturate(140%);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    border-radius: 1.25rem;
+    background-color: #ffffff;
+    border: 1px solid rgba(203, 213, 225, 0.62);
     box-shadow:
-      0 18px 40px -24px rgba(0, 0, 0, 0.85),
-      inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      0 14px 34px -26px rgba(15, 23, 42, 0.3),
+      0 1px 2px rgba(15, 23, 42, 0.04);
   }
 
   .nb-card-lg {
     position: relative;
-    border-radius: 1.25rem;
-    background-color: rgba(255, 255, 255, 0.075);
-    background-image: linear-gradient(
-      155deg,
-      rgba(255, 255, 255, 0.065) 0%,
-      rgba(255, 255, 255, 0) 45%
-    );
-    border: 1px solid rgba(255, 255, 255, 0.13);
-    backdrop-filter: blur(22px) saturate(150%);
-    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    border-radius: 1.5rem;
+    background-color: #ffffff;
+    border: 1px solid rgba(203, 213, 225, 0.68);
     box-shadow:
-      0 28px 60px -28px rgba(0, 0, 0, 0.9),
-      inset 0 1px 0 rgba(255, 255, 255, 0.13);
+      0 22px 48px -30px rgba(15, 23, 42, 0.32),
+      0 1px 2px rgba(15, 23, 42, 0.04);
   }
 
   .nb-btn {
-    border-radius: 0.75rem;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background-color: rgba(255, 255, 255, 0.055);
-    background-image: linear-gradient(
-      160deg,
-      rgba(255, 255, 255, 0.06) 0%,
-      rgba(255, 255, 255, 0) 60%
-    );
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    border-radius: 0.875rem;
+    border: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    color: #334155;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    touch-action: manipulation;
     transition:
       background-color 0.15s ease,
       border-color 0.15s ease,
+      color 0.15s ease,
       box-shadow 0.15s ease,
       transform 0.15s ease;
   }
 
   .nb-btn:hover:not(:disabled) {
-    background-color: rgba(255, 255, 255, 0.11);
-    border-color: rgba(255, 255, 255, 0.22);
-    box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.7);
+    background-color: #f0f9ff;
+    border-color: #bae6fd;
+    color: #0369a1;
+    box-shadow: 0 6px 16px -10px rgba(14, 165, 233, 0.45);
     transform: translateY(-1px);
   }
 
   .nb-btn:active:not(:disabled) {
-    transform: translateY(0);
+    transform: scale(0.97);
     box-shadow: none;
   }
 
   .nb-btn:disabled {
-    opacity: 0.4;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 }
 
-/* ---- Chess.com-style board ---- */
+/* ---- Bright chess board ---- */
 .board-shell {
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  background: #ffffff;
+  border: 1px solid rgba(203, 213, 225, 0.72);
+  border-radius: 1.5rem;
   box-shadow:
-    0 30px 70px -24px rgba(0, 0, 0, 0.9),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    0 20px 42px -26px rgba(15, 23, 42, 0.35),
+    0 3px 10px -4px rgba(15, 23, 42, 0.08);
 }
 
 .board-grid {
-  border-radius: 0.5rem;
+  border-radius: 0.9rem;
   overflow: hidden;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  background-color: #fff4df;
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
 }
 
 .square-light {
-  background-color: #eeeed2;
+  background-color: #fff4df;
 }
 
 .square-dark {
-  background-color: #769656;
+  background-color: #7fd1c0;
 }
 
-/* chess.com-style yellow highlight for selected / last-move squares */
+/* Sunny highlight for selected / last-move squares */
 .square-highlight {
   position: absolute;
   inset: 0;
-  background-color: rgba(247, 247, 105, 0.55);
+  background-color: rgba(251, 191, 36, 0.55);
   pointer-events: none;
 }
 
 .square-highlight-soft {
   position: absolute;
   inset: 0;
-  background-color: rgba(247, 247, 105, 0.42);
+  background-color: rgba(251, 191, 36, 0.36);
   pointer-events: none;
 }
 
@@ -144,9 +134,9 @@
   pointer-events: none;
   background: radial-gradient(
     circle at 50% 50%,
-    rgba(255, 30, 30, 0.85) 0%,
-    rgba(255, 20, 20, 0.55) 38%,
-    rgba(255, 0, 0, 0) 72%
+    rgba(244, 63, 94, 0.85) 0%,
+    rgba(244, 63, 94, 0.5) 38%,
+    rgba(244, 63, 94, 0) 72%
   );
 }
 
@@ -155,7 +145,7 @@
   width: 30%;
   height: 30%;
   border-radius: 9999px;
-  background-color: rgba(0, 0, 0, 0.16);
+  background-color: rgba(13, 148, 136, 0.34);
   pointer-events: none;
 }
 
@@ -163,16 +153,32 @@
   position: absolute;
   inset: 3%;
   border-radius: 9999px;
-  border: clamp(3px, 1.4vmin, 7px) solid rgba(0, 0, 0, 0.16);
+  border: clamp(3px, 1.4vmin, 7px) solid rgba(13, 148, 136, 0.38);
   pointer-events: none;
 }
 
 .coord-light {
-  color: #769656;
+  color: #b45309;
+  opacity: 0.82;
 }
 
 .coord-dark {
-  color: #eeeed2;
+  color: #ffffff;
+  opacity: 0.95;
+}
+
+/* ---- Utilities ---- */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.pb-safe {
+  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 /* ---- Scrollbars ---- */
@@ -186,10 +192,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(148, 163, 184, 0.38);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(100, 116, 139, 0.5);
 }

@@ -29,29 +29,29 @@ export const EvalBar: React.FC<Props> = ({ cp, mate, orientation }) => {
 
   return (
     <div
-      className="relative flex h-full min-h-[280px] w-9 shrink-0 select-none flex-col items-center"
+      className="relative flex h-full w-8 shrink-0 select-none flex-col items-center sm:w-9"
       title={`Evaluasi posisi: ${label}`}
     >
-      <div className="relative w-4 flex-1 overflow-hidden rounded-full bg-slate-950/80 ring-1 ring-white/15 shadow-[inset_0_2px_10px_rgba(0,0,0,0.65)] sm:w-[18px]">
+      <div className="relative w-3.5 flex-1 overflow-hidden rounded-full bg-slate-800 shadow-[inset_0_1px_3px_rgba(0,0,0,0.35)] ring-2 ring-white sm:w-4">
         {orientation === 'w' ? (
           <>
             <div
-              className="absolute inset-x-0 top-0 bg-slate-950 transition-all duration-300 ease-out"
+              className="absolute inset-x-0 top-0 bg-slate-800 transition-all duration-300 ease-out"
               style={{ height: `${100 - whitePercent}%` }}
             />
             <div
-              className="absolute inset-x-0 bottom-0 rounded-b-full bg-gradient-to-b from-white to-slate-200 transition-all duration-300 ease-out"
+              className="absolute inset-x-0 bottom-0 rounded-b-full bg-gradient-to-b from-white to-slate-100 shadow-[0_0_0_1px_rgba(15,23,42,0.08)] transition-all duration-300 ease-out"
               style={{ height: `${whitePercent}%` }}
             />
           </>
         ) : (
           <>
             <div
-              className="absolute inset-x-0 top-0 rounded-t-full bg-gradient-to-b from-white to-slate-200 transition-all duration-300 ease-out"
+              className="absolute inset-x-0 top-0 rounded-t-full bg-gradient-to-b from-white to-slate-100 shadow-[0_0_0_1px_rgba(15,23,42,0.08)] transition-all duration-300 ease-out"
               style={{ height: `${whitePercent}%` }}
             />
             <div
-              className="absolute inset-x-0 bottom-0 bg-slate-950 transition-all duration-300 ease-out"
+              className="absolute inset-x-0 bottom-0 bg-slate-800 transition-all duration-300 ease-out"
               style={{ height: `${100 - whitePercent}%` }}
             />
           </>
@@ -59,10 +59,10 @@ export const EvalBar: React.FC<Props> = ({ cp, mate, orientation }) => {
       </div>
 
       <span
-        className={`absolute left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-md px-1.5 py-0.5 font-mono text-[9px] font-bold ring-1 backdrop-blur-md ${labelPosition} ${
+        className={`absolute left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg px-1 py-0.5 font-mono text-[9px] font-bold shadow-sm ring-1 sm:text-[10px] ${labelPosition} ${
           whiteAdvantage
-            ? 'bg-white/90 text-slate-900 ring-white/50'
-            : 'bg-slate-900/90 text-slate-100 ring-white/20'
+            ? 'bg-white text-slate-800 ring-slate-200'
+            : 'bg-slate-800 text-white ring-slate-700'
         }`}
       >
         {label}

@@ -5,11 +5,13 @@ import {
   BarChart3,
   BookOpen,
   Bot,
-  Cpu,
   Crown,
   FileCode2,
+  RefreshCw,
   RotateCcw,
+  SlidersHorizontal,
   Swords,
+  X,
 } from 'lucide-react';
 import { ChessBoard } from './components/ChessBoard';
 import { EvalBar } from './components/EvalBar';
@@ -46,12 +48,42 @@ interface HistoryEntry {
 }
 
 const QUALITY_DOT: Record<string, string> = {
-  best: 'bg-emerald-400',
-  good: 'bg-sky-400',
-  inaccuracy: 'bg-amber-300',
-  mistake: 'bg-orange-400',
+  best: 'bg-emerald-500',
+  good: 'bg-sky-500',
+  inaccuracy: 'bg-amber-400',
+  mistake: 'bg-orange-500',
   blunder: 'bg-rose-500',
 };
+
+const NAV_ITEMS: {
+  id: AppMode;
+  label: string;
+  mobileLabel: string;
+  icon: typeof Bot;
+  active: string;
+}[] = [
+  {
+    id: 'vs-ai',
+    label: 'Lawan AI',
+    mobileLabel: 'Lawan AI',
+    icon: Bot,
+    active: 'bg-amber-100 text-amber-800 ring-1 ring-amber-200',
+  },
+  {
+    id: 'analysis',
+    label: 'Analisis',
+    mobileLabel: 'Analisis',
+    icon: Swords,
+    active: 'bg-sky-100 text-sky-800 ring-1 ring-sky-200',
+  },
+  {
+    id: 'review',
+    label: 'Cek Permainan',
+    mobileLabel: 'Cek Game',
+    icon: BarChart3,
+    active: 'bg-violet-100 text-violet-800 ring-1 ring-violet-200',
+  },
+];
 
 export function App() {
   const [mode, setMode] = useState<AppMode>('vs-ai');
@@ -72,6 +104,7 @@ export function App() {
   const [isAiThinking, setIsAiThinking] = useState<boolean>(false);
   const [showArrows, setShowArrows] = useState<boolean>(true);
 
+  const [showSettings, setShowSettings] = useState<boolean>(false);
   const [showImport, setShowImport] = useState<boolean>(false);
   const [importText, setImportText] = useState<string>('');
   const [importError, setImportError] = useState<string | null>(null);
@@ -307,6 +340,12 @@ export function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isReviewActive, reviewResult]);
+
+  const handleModeChange = (nextMode: AppMode) => {
+    setMode(nextMode);
+    setShowSettings(false);
+    setPvPreview(null);
+  };
 
   const resetToFen = useCallback((newFen: string) => {
     sessionTokenRef.current += 1;
@@ -651,169 +690,181 @@ export function App() {
   }, [isReviewActive, reviewResult, activeReviewPly, chess, turn, isAiThinking]);
 
   return (
-    <div className="relative isolate min-h-screen flex flex-col text-slate-100">
-      {/* Ambient glassmorphism background */}
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute -left-32 -top-40 h-[26rem] w-[26rem] rounded-full bg-emerald-500/20 blur-[110px]" />
-        <div className="absolute -right-32 top-1/4 h-[30rem] w-[30rem] rounded-full bg-violet-600/25 blur-[120px]" />
-        <div className="absolute -bottom-32 left-1/3 h-[24rem] w-[24rem] rounded-full bg-sky-500/15 blur-[110px]" />
-      </div>
-
-      {/* Top Navbar */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-slate-950/35 backdrop-blur-2xl">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 ring-1 ring-white/25 shadow-lg shadow-emerald-500/25 flex items-center justify-center">
-              <Crown className="w-5 h-5 text-white" />
+    <div className="flex min-h-screen flex-col text-slate-800">
+      {/* Top Bar */}
+      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-300 via-orange-400 to-rose-400 shadow-md shadow-orange-200/80">
+              <Crown className="h-5 w-5 text-white" strokeWidth={2.4} />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold tracking-tight text-white">alkoch</h1>
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-200 ring-1 ring-white/15">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
-                  Glass
+            <div className="leading-tight">
+              <div className="flex items-center gap-1.5">
+                <h1 className="text-lg font-extrabold tracking-tight text-slate-900">alkoch</h1>
+                <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-sky-700">
+                  Coach
                 </span>
               </div>
-              <p className="text-xs text-slate-400 hidden sm:block">
-                Chess AI Coach &amp; Game Review ala Chessis
+              <p className="hidden text-[11px] font-medium text-slate-400 lg:block">
+                Catur lebih pintar, sesederhana mungkin
               </p>
             </div>
           </div>
 
-          {/* Controls */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1 rounded-2xl bg-white/[0.06] p-1 ring-1 ring-white/10 backdrop-blur-xl">
+          {/* Desktop mode tabs */}
+          <nav
+            aria-label="Mode permainan"
+            className="hidden items-center gap-1 rounded-2xl border border-slate-200/80 bg-slate-50/80 p-1 md:flex"
+          >
+            {NAV_ITEMS.map(({ id, label, icon: Icon, active }) => (
               <button
+                key={id}
                 type="button"
-                onClick={() => setMode('vs-ai')}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                  mode === 'vs-ai'
-                    ? 'bg-emerald-400/20 text-emerald-100 ring-1 ring-emerald-300/30'
-                    : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
+                onClick={() => handleModeChange(id)}
+                aria-current={mode === id ? 'page' : undefined}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                  mode === id
+                    ? active
+                    : 'text-slate-500 hover:bg-white hover:text-slate-800'
                 }`}
               >
-                <Bot className="w-3.5 h-3.5" />
-                Lawan AI
+                <Icon className="h-4 w-4" />
+                {label}
               </button>
-              <button
-                type="button"
-                onClick={() => setMode('analysis')}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                  mode === 'analysis'
-                    ? 'bg-sky-400/20 text-sky-100 ring-1 ring-sky-300/30'
-                    : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
-                }`}
-              >
-                <Swords className="w-3.5 h-3.5" />
-                Analisis
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode('review')}
-                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                  mode === 'review'
-                    ? 'bg-violet-400/20 text-violet-100 ring-1 ring-violet-300/30'
-                    : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
-                }`}
-              >
-                <BarChart3 className="w-3.5 h-3.5" />
-                Cek Permainan
-              </button>
-            </div>
+            ))}
+          </nav>
 
-            <div className="inline-flex items-center gap-1.5 rounded-xl bg-white/[0.06] px-2.5 py-1.5 ring-1 ring-white/10 backdrop-blur-xl text-xs">
-              <Cpu className="w-3.5 h-3.5 text-slate-400" />
-              <select
-                value={depth}
-                onChange={(e) => setDepth(Number(e.target.value))}
-                className="cursor-pointer bg-transparent font-semibold text-slate-200 focus:outline-none [&>option]:bg-slate-900 [&>option]:text-slate-100"
-                aria-label="Kedalaman analisis Stockfish"
-              >
-                <option value={8}>Cepat (D8)</option>
-                <option value={12}>Standar (D12)</option>
-                <option value={15}>Mendalam (D15)</option>
-              </select>
-            </div>
-
-            {mode === 'vs-ai' && (
-              <div className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400/10 px-2.5 py-1.5 ring-1 ring-emerald-300/20 backdrop-blur-xl text-xs">
-                <Bot className="w-3.5 h-3.5 text-emerald-300" />
-                <select
-                  value={aiElo ?? 'max'}
-                  onChange={(e) =>
-                    setAiElo(e.target.value === 'max' ? null : Number(e.target.value))
-                  }
-                  className="cursor-pointer bg-transparent font-semibold text-emerald-100 focus:outline-none [&>option]:bg-slate-900 [&>option]:text-slate-100"
-                  aria-label="Tingkat kesulitan ELO AI"
-                >
-                  <option value={800}>Pemula (~800)</option>
-                  <option value={1400}>Menengah (~1400)</option>
-                  <option value={1800}>Mahir (~1800)</option>
-                  <option value={2200}>Master (~2200)</option>
-                  <option value="max">Maksimal</option>
-                </select>
-              </div>
-            )}
-
-            {mode !== 'review' && (
-              <button
-                type="button"
-                onClick={() => setShowImport((v) => !v)}
-                className="nb-btn inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-200"
-              >
-                <FileCode2 className="w-3.5 h-3.5" />
-                FEN / PGN
-              </button>
-            )}
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowSettings((v) => !v)}
+            aria-expanded={showSettings}
+            aria-label={showSettings ? 'Tutup pengaturan' : 'Buka pengaturan'}
+            className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-bold shadow-sm transition active:scale-95 ${
+              showSettings
+                ? 'border-sky-200 bg-sky-50 text-sky-700'
+                : 'border-slate-200 bg-white text-slate-600 hover:border-sky-200 hover:bg-sky-50 hover:text-sky-700'
+            }`}
+          >
+            {showSettings ? <X className="h-4 w-4" /> : <SlidersHorizontal className="h-4 w-4" />}
+            <span className="hidden sm:inline">Pengaturan</span>
+          </button>
         </div>
 
-        {/* Optional FEN / PGN Import Bar */}
-        {showImport && mode !== 'review' && (
-          <form
-            onSubmit={handleImportPosition}
-            className="max-w-7xl mx-auto px-4 pb-4 pt-1 flex flex-col sm:flex-row gap-2"
-          >
-            <input
-              type="text"
-              value={importText}
-              onChange={(e) => setImportText(e.target.value)}
-              placeholder="Tempel FEN atau PGN di sini..."
-              className="flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-xs font-mono text-slate-100 placeholder:text-slate-500 backdrop-blur-xl focus:outline-none focus:ring-2 focus:ring-emerald-400/40"
-            />
-            <div className="flex items-center gap-2">
-              <button
-                type="submit"
-                className="rounded-xl bg-gradient-to-r from-emerald-400 to-teal-400 px-4 py-2 text-xs font-bold uppercase tracking-wide text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:brightness-110"
-              >
-                Muat Posisi
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowImport(false);
-                  setImportError(null);
-                }}
-                className="nb-btn rounded-xl px-3 py-2 text-xs font-semibold text-slate-300"
-              >
-                Tutup
-              </button>
+        {showSettings && (
+          <div className="border-t border-slate-200/70 bg-white/95">
+            <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6">
+              <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    Kedalaman analisis
+                  </span>
+                  <select
+                    value={depth}
+                    onChange={(e) => setDepth(Number(e.target.value))}
+                    aria-label="Kedalaman analisis Stockfish"
+                    className="h-11 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-700 outline-none transition focus:border-sky-300 focus:bg-white focus:ring-2 focus:ring-sky-100"
+                  >
+                    <option value={8}>Cepat (D8)</option>
+                    <option value={12}>Standar (D12)</option>
+                    <option value={15}>Mendalam (D15)</option>
+                  </select>
+                </label>
+
+                {mode === 'vs-ai' && (
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      Level AI
+                    </span>
+                    <select
+                      value={aiElo ?? 'max'}
+                      onChange={(e) =>
+                        setAiElo(e.target.value === 'max' ? null : Number(e.target.value))
+                      }
+                      aria-label="Tingkat kesulitan ELO AI"
+                      className="h-11 w-full cursor-pointer rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-700 outline-none transition focus:border-amber-300 focus:bg-white focus:ring-2 focus:ring-amber-100"
+                    >
+                      <option value={800}>Pemula (~800)</option>
+                      <option value={1400}>Menengah (~1400)</option>
+                      <option value={1800}>Mahir (~1800)</option>
+                      <option value={2200}>Master (~2200)</option>
+                      <option value="max">Maksimal</option>
+                    </select>
+                  </label>
+                )}
+
+                {mode !== 'review' && (
+                  <div className="col-span-2 flex flex-col gap-1 sm:col-span-1">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      Posisi kustom
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowImport((v) => !v);
+                        setImportError(null);
+                      }}
+                      className={`nb-btn inline-flex h-11 items-center justify-center gap-2 px-3 text-sm font-bold ${
+                        showImport ? 'border-sky-200 bg-sky-50 text-sky-700' : ''
+                      }`}
+                    >
+                      <FileCode2 className="h-4 w-4" />
+                      {showImport ? 'Tutup Impor' : 'Impor FEN / PGN'}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {showImport && mode !== 'review' && (
+                <>
+                  <form
+                    onSubmit={handleImportPosition}
+                    className="mt-3 flex flex-col gap-2 rounded-2xl border border-sky-200/70 bg-sky-50/70 p-3 sm:flex-row sm:items-center"
+                  >
+                    <input
+                      type="text"
+                      value={importText}
+                      onChange={(e) => setImportText(e.target.value)}
+                      placeholder="Tempel FEN atau PGN di sini..."
+                      aria-label="FEN atau PGN"
+                      className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 font-mono text-sm text-slate-800 placeholder:text-slate-400 focus:border-sky-300 focus:outline-none focus:ring-2 focus:ring-sky-100"
+                    />
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="submit"
+                        className="h-11 flex-1 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 px-4 text-sm font-bold text-white shadow-md shadow-sky-200 transition hover:brightness-105 active:scale-[0.98] sm:flex-none"
+                      >
+                        Muat Posisi
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowImport(false);
+                          setImportError(null);
+                        }}
+                        className="nb-btn h-11 px-4 text-sm font-bold"
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  </form>
+                  {importError && (
+                    <p className="mt-2 text-xs font-medium text-rose-600">{importError}</p>
+                  )}
+                </>
+              )}
             </div>
-            {importError && (
-              <p className="text-xs font-medium text-rose-300 sm:self-center">{importError}</p>
-            )}
-          </form>
+          </div>
         )}
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left/Center: Scenarios/Review + Board + Eval + History */}
-        <div className="lg:col-span-7 flex flex-col gap-4">
+      <main className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-start gap-4 px-3 pb-28 pt-3 sm:px-4 sm:pt-4 md:pb-8 lg:grid-cols-12 lg:gap-6 lg:px-6 lg:pt-6">
+        {/* Board column */}
+        <div className="flex min-w-0 flex-col gap-3.5 lg:col-span-7 lg:col-start-1 lg:row-start-1">
           {mode !== 'review' && (
-            <div className="flex items-center gap-2 overflow-x-auto pb-1.5">
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-300 ring-1 ring-white/10 backdrop-blur-xl mr-1">
-                <BookOpen className="w-3.5 h-3.5 text-emerald-300" />
+            <div className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-0.5">
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 ring-1 ring-slate-200">
+                <BookOpen className="h-3.5 w-3.5 text-amber-500" />
                 Skenario
               </span>
               {COACH_SCENARIOS.map((sc) => (
@@ -821,10 +872,10 @@ export function App() {
                   key={sc.id}
                   type="button"
                   onClick={() => resetToFen(sc.fen)}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 backdrop-blur-xl transition ${
+                  className={`shrink-0 rounded-full px-3.5 py-2 text-xs font-semibold transition active:scale-95 ${
                     fen === sc.fen && history.length === 0
-                      ? 'bg-emerald-400/20 text-emerald-100 ring-emerald-300/30'
-                      : 'bg-white/[0.05] text-slate-300 ring-white/10 hover:bg-white/10 hover:text-white'
+                      ? 'bg-sky-500 text-white shadow-md shadow-sky-200'
+                      : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-sky-50 hover:text-sky-700'
                   }`}
                   title={sc.description}
                 >
@@ -834,57 +885,71 @@ export function App() {
             </div>
           )}
 
-          {/* Status & Action Toolbar */}
-          <div className="nb-card flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
-            <div className="flex items-center gap-2.5">
+          {/* Status & board controls */}
+          <div
+            className={`flex flex-wrap items-center justify-between gap-2 px-1 ${
+              mode === 'review' && !isReviewActive ? 'order-2 lg:order-none' : ''
+            }`}
+          >
+            <div className="flex min-w-0 items-center gap-2">
               <span
-                className={`h-3.5 w-3.5 rounded-full ring-2 ring-white/30 ${
-                  turn === 'w' ? 'bg-white' : 'bg-slate-900 ring-white/40'
+                className={`h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-slate-300 ${
+                  turn === 'w' ? 'bg-white' : 'bg-slate-800'
                 }`}
               />
               <span
-                className={`text-sm font-semibold ${
-                  chess.inCheck() ? 'text-rose-300' : 'text-slate-200'
+                className={`text-xs font-semibold leading-tight sm:text-sm ${
+                  chess.inCheck() ? 'text-rose-600' : 'text-slate-700'
                 }`}
               >
                 {gameStatusText}
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5">
               {mode === 'vs-ai' && (
                 <button
                   type="button"
                   onClick={handleSwitchSide}
-                  className="nb-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-200"
+                  className="nb-btn inline-flex h-10 items-center gap-1.5 px-2.5 text-xs font-bold"
                   title="Tukar warna bidak"
+                  aria-label={`Tukar warna bidak, sekarang kamu main ${
+                    playerColor === 'w' ? 'Putih' : 'Hitam'
+                  }`}
                 >
-                  <ArrowLeftRight className="w-3.5 h-3.5" />
-                  Main: {playerColor === 'w' ? 'Putih' : 'Hitam'}
+                  <ArrowLeftRight className="h-4 w-4 text-sky-600" />
+                  {playerColor === 'w' ? 'Putih' : 'Hitam'}
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => setOrientation((o) => (o === 'w' ? 'b' : 'w'))}
-                className="nb-btn px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-200"
+                className="nb-btn inline-flex h-10 w-10 items-center justify-center"
+                title="Putar papan"
+                aria-label="Putar papan"
               >
-                Putar Papan
+                <RefreshCw className="h-4 w-4" />
               </button>
               {mode !== 'review' && (
                 <button
                   type="button"
                   onClick={() => resetToFen(COACH_SCENARIOS[0].fen)}
-                  className="nb-btn inline-flex items-center gap-1.5 rounded-xl bg-amber-300/10 px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-amber-200 ring-amber-300/25"
+                  className="nb-btn inline-flex h-10 w-10 items-center justify-center text-rose-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                  title="Reset ke posisi awal"
+                  aria-label="Reset ke posisi awal"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  Reset
+                  <RotateCcw className="h-4 w-4" />
                 </button>
               )}
             </div>
           </div>
 
           {/* Eval Bar + Chessboard */}
-          <div className="flex items-stretch justify-center gap-3">
+          <div
+            className={`flex items-stretch justify-center gap-2 sm:gap-3 ${
+              mode === 'review' && !isReviewActive ? 'order-3 lg:order-none' : ''
+            }`}
+          >
             <EvalBar
               cp={displayedEval.cp}
               mate={displayedEval.mate}
@@ -913,11 +978,15 @@ export function App() {
             />
           </div>
 
-          {/* Review Mode Panel OR Move History Strip */}
-          {mode === 'review' ? (
-            <div className="space-y-2">
+          {/* Review Mode Panel (first on mobile before a review is loaded) */}
+          {mode === 'review' && (
+            <div
+              className={`space-y-3 ${
+                !isReviewActive ? 'order-1 lg:order-none' : ''
+              }`}
+            >
               {reviewError && (
-                <div className="nb-card border-rose-400/25 bg-rose-500/10 p-3 text-xs font-medium text-rose-200">
+                <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
                   {reviewError}
                 </div>
               )}
@@ -943,58 +1012,11 @@ export function App() {
                 onToggleAutoPlay={() => setIsAutoPlaying((v) => !v)}
               />
             </div>
-          ) : (
-            <div className="nb-card p-3.5">
-              <div className="flex items-center justify-between mb-2.5 gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
-                  Riwayat Langkah ({history.length})
-                </span>
-                <span className="text-[11px] font-medium text-slate-500">
-                  Klik langkah untuk melihat penjelasan coach
-                </span>
-              </div>
-              {history.length === 0 ? (
-                <p className="text-xs font-medium italic text-slate-500">
-                  Belum ada langkah dimainkan.
-                </p>
-              ) : (
-                <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
-                  {history.map((h, idx) => {
-                    const isSelected =
-                      selectedHistoryIdx === idx ||
-                      (selectedHistoryIdx === null && idx === history.length - 1);
-                    const dotClass = h.feedback
-                      ? QUALITY_DOT[h.feedback.quality]
-                      : 'bg-slate-600';
-
-                    return (
-                      <button
-                        key={`${h.uci}-${idx}`}
-                        type="button"
-                        onClick={() => h.feedback && setSelectedHistoryIdx(idx)}
-                        className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-mono font-semibold ring-1 backdrop-blur-sm transition ${
-                          isSelected
-                            ? 'bg-amber-300/20 text-amber-100 ring-amber-300/30'
-                            : 'bg-white/[0.04] text-slate-300 ring-white/10 hover:bg-white/10 hover:text-white'
-                        }`}
-                      >
-                        <span className={`h-2 w-2 rounded-full ${dotClass}`} />
-                        <span className="text-slate-500">
-                          {h.moveNumber}
-                          {h.color === 'b' ? '..' : '.'}
-                        </span>
-                        <span>{h.san}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
           )}
         </div>
 
-        {/* Right: Natural Language Coach Panel */}
-        <div className="lg:col-span-5 lg:sticky lg:top-24 lg:h-[calc(100vh-7.5rem)]">
+        {/* Coach Panel: right column on desktop, directly under board on mobile */}
+        <div className="min-w-0 lg:sticky lg:top-20 lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:h-[calc(100vh-6.5rem)]">
           <CoachPanel
             feedback={activeFeedback}
             opening={detectedOpening}
@@ -1006,7 +1028,13 @@ export function App() {
             onUndoMove={handleUndo}
             canUndo={mode !== 'review' && history.length > 0 && !isAnalyzing && !isAiThinking}
             onHint={mode !== 'review' ? handleHint : undefined}
-            canHint={mode !== 'review' && !isGameOver && !isAnalyzing && !isAiThinking && (mode !== 'vs-ai' || turn === playerColor)}
+            canHint={
+              mode !== 'review' &&
+              !isGameOver &&
+              !isAnalyzing &&
+              !isAiThinking &&
+              (mode !== 'vs-ai' || turn === playerColor)
+            }
             isHintLoading={isHintLoading}
             hintText={hintState?.text ?? null}
             onRetryMistake={handleRetryMistake}
@@ -1016,7 +1044,82 @@ export function App() {
             onClearPreview={() => setPvPreview(null)}
           />
         </div>
+
+        {/* Move history: under coach on mobile, under board on desktop */}
+        {mode !== 'review' && (
+          <div className="nb-card min-w-0 p-4 lg:col-span-7 lg:col-start-1 lg:row-start-2">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Riwayat Langkah <span className="text-slate-400">({history.length})</span>
+              </span>
+              <span className="hidden text-[11px] font-medium text-slate-400 sm:inline">
+                Klik langkah untuk melihat penjelasan coach
+              </span>
+            </div>
+            {history.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-3 py-4 text-center text-xs font-medium text-slate-400">
+                Belum ada langkah dimainkan.
+              </p>
+            ) : (
+              <div className="no-scrollbar flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
+                {history.map((h, idx) => {
+                  const isSelected =
+                    selectedHistoryIdx === idx ||
+                    (selectedHistoryIdx === null && idx === history.length - 1);
+                  const dotClass = h.feedback
+                    ? QUALITY_DOT[h.feedback.quality]
+                    : 'bg-slate-300';
+
+                  return (
+                    <button
+                      key={`${h.uci}-${idx}`}
+                      type="button"
+                      onClick={() => h.feedback && setSelectedHistoryIdx(idx)}
+                      className={`inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 font-mono text-xs font-semibold ring-1 transition active:scale-95 ${
+                        isSelected
+                          ? 'bg-amber-100 text-amber-900 ring-amber-300'
+                          : 'bg-slate-50 text-slate-600 ring-slate-200 hover:bg-sky-50 hover:text-sky-700 hover:ring-sky-200'
+                      }`}
+                    >
+                      <span className={`h-2 w-2 rounded-full ${dotClass}`} />
+                      <span className="text-slate-400">
+                        {h.moveNumber}
+                        {h.color === 'b' ? '..' : '.'}
+                      </span>
+                      <span>{h.san}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </main>
+
+      {/* Mobile bottom navigation */}
+      <nav
+        aria-label="Mode permainan"
+        className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 px-3 pt-2 shadow-[0_-10px_30px_-20px_rgba(15,23,42,0.3)] backdrop-blur-xl md:hidden"
+      >
+        <div className="mx-auto grid max-w-md grid-cols-3 gap-1.5">
+          {NAV_ITEMS.map(({ id, mobileLabel, icon: Icon, active }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => handleModeChange(id)}
+              aria-current={mode === id ? 'page' : undefined}
+              className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl px-2 py-1.5 text-[11px] font-bold transition active:scale-95 ${
+                mode === id
+                  ? active
+                  : 'text-slate-500 hover:bg-slate-100 hover:text-slate-700'
+              }`}
+            >
+              <Icon className="h-5 w-5" strokeWidth={2.2} />
+              <span>{mobileLabel}</span>
+            </button>
+          ))}
+        </div>
+      </nav>
     </div>
   );
 }

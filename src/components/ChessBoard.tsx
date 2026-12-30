@@ -92,8 +92,8 @@ export const ChessBoard: React.FC<Props> = ({
   };
 
   return (
-    <div className="relative aspect-square w-full max-w-[540px] select-none rounded-[1.15rem] board-shell p-2 sm:p-2.5">
-      <div className="relative grid h-full w-full grid-cols-8 grid-rows-8 board-grid">
+    <div className="board-shell relative aspect-square w-full max-w-[560px] touch-manipulation select-none rounded-[1.5rem] p-1.5 sm:p-2.5">
+      <div className="board-grid relative grid h-full w-full grid-cols-8 grid-rows-8">
         {orderedRanks.map((rank, rIdx) =>
           orderedFiles.map((file, fIdx) => {
             const sq = `${file}${rank}` as Square;
@@ -111,7 +111,7 @@ export const ChessBoard: React.FC<Props> = ({
                 key={sq}
                 type="button"
                 onClick={() => handleSquareClick(sq)}
-                className={`relative flex items-center justify-center focus:outline-none ${
+                className={`relative flex touch-manipulation items-center justify-center focus:outline-none ${
                   isLight ? 'square-light' : 'square-dark'
                 }`}
                 aria-label={`Petak ${sq}`}
@@ -143,7 +143,7 @@ export const ChessBoard: React.FC<Props> = ({
                 {/* Coordinates, chess.com-style: ranks left, files bottom */}
                 {fIdx === 0 && (
                   <span
-                    className={`pointer-events-none absolute left-1 top-0.5 z-20 text-[10px] font-bold leading-none ${
+                    className={`pointer-events-none absolute left-1 top-0.5 z-20 text-[9px] font-bold leading-none sm:text-[10px] ${
                       isLight ? 'coord-light' : 'coord-dark'
                     }`}
                   >
@@ -152,7 +152,7 @@ export const ChessBoard: React.FC<Props> = ({
                 )}
                 {rIdx === 7 && (
                   <span
-                    className={`pointer-events-none absolute bottom-0.5 right-1 z-20 text-[10px] font-bold leading-none ${
+                    className={`pointer-events-none absolute bottom-0.5 right-1 z-20 text-[9px] font-bold leading-none sm:text-[10px] ${
                       isLight ? 'coord-light' : 'coord-dark'
                     }`}
                   >
@@ -172,13 +172,13 @@ export const ChessBoard: React.FC<Props> = ({
           >
             <defs>
               <marker id="arrow-emerald" markerWidth="4" markerHeight="4" refX="2.4" refY="2" orient="auto">
-                <polygon points="0 0, 4 2, 0 4" fill="#81b64c" />
+                <polygon points="0 0, 4 2, 0 4" fill="#059669" />
               </marker>
               <marker id="arrow-red" markerWidth="4" markerHeight="4" refX="2.4" refY="2" orient="auto">
-                <polygon points="0 0, 4 2, 0 4" fill="#e5484d" />
+                <polygon points="0 0, 4 2, 0 4" fill="#ef4444" />
               </marker>
               <marker id="arrow-amber" markerWidth="4" markerHeight="4" refX="2.4" refY="2" orient="auto">
-                <polygon points="0 0, 4 2, 0 4" fill="#f5a524" />
+                <polygon points="0 0, 4 2, 0 4" fill="#f59e0b" />
               </marker>
             </defs>
             {arrows.map((arrow, idx) => {
@@ -192,10 +192,10 @@ export const ChessBoard: React.FC<Props> = ({
               const y2 = p2.y - (dy / len) * shorten;
               const strokeColor =
                 arrow.color === 'emerald'
-                  ? '#81b64c'
+                  ? '#059669'
                   : arrow.color === 'red'
-                  ? '#e5484d'
-                  : '#f5a524';
+                  ? '#ef4444'
+                  : '#f59e0b';
 
               return (
                 <g key={`${arrow.from}-${arrow.to}-${idx}`} opacity="0.9">
@@ -205,7 +205,7 @@ export const ChessBoard: React.FC<Props> = ({
                     x2={x2}
                     y2={y2}
                     stroke="#0f172a"
-                    strokeOpacity="0.35"
+                    strokeOpacity="0.22"
                     strokeWidth="14"
                     strokeLinecap="round"
                   />
@@ -228,9 +228,9 @@ export const ChessBoard: React.FC<Props> = ({
 
       {/* Promotion Modal */}
       {pendingPromotion && (
-        <div className="absolute inset-0 z-40 flex items-center justify-center rounded-[1.15rem] bg-slate-950/60 p-4 backdrop-blur-md">
-          <div className="nb-card-lg bg-slate-900/70 p-4 text-center">
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-300">
+        <div className="absolute inset-0 z-40 flex items-center justify-center rounded-[1.5rem] bg-slate-900/35 p-3 backdrop-blur-sm">
+          <div className="rounded-2xl border border-slate-200 bg-white p-3.5 text-center shadow-2xl">
+            <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">
               Pilih Promosi Pion
             </p>
             <div className="flex gap-2">
@@ -239,12 +239,13 @@ export const ChessBoard: React.FC<Props> = ({
                   key={promo}
                   type="button"
                   onClick={() => handlePromotionSelect(promo)}
-                  className="flex h-14 w-14 items-center justify-center rounded-xl bg-white/[0.06] ring-1 ring-white/15 transition hover:bg-emerald-400/20 hover:ring-emerald-300/40"
+                  aria-label={`Promosi ${promo}`}
+                  className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-50 ring-1 ring-slate-200 transition hover:bg-sky-50 hover:ring-sky-300 active:scale-95 sm:h-14 sm:w-14"
                 >
                   <ChessPieceSvg
                     type={promo}
                     color={pendingPromotion.color}
-                    className="h-10 w-10"
+                    className="h-9 w-9 sm:h-10 sm:w-10"
                   />
                 </button>
               ))}

@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.WebResourceRequest;
@@ -26,7 +27,8 @@ public class MainActivity extends Activity {
 
     private static final String HOST = "alkoch.local";
     private static final String START_URL = "https://" + HOST + "/index.html";
-    private static final String BG = "#060913";
+    private static final String BG = "#F6F8FC";
+    private static final String NAV_BG = "#FFFFFF";
 
     private WebView web;
 
@@ -35,7 +37,12 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().setStatusBarColor(Color.parseColor(BG));
-        getWindow().setNavigationBarColor(Color.parseColor(BG));
+        getWindow().setNavigationBarColor(Color.parseColor(NAV_BG));
+        int lightBars = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            lightBars |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        }
+        getWindow().getDecorView().setSystemUiVisibility(lightBars);
 
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor(BG));
